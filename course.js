@@ -12,11 +12,11 @@ const LESSONS = [
    "spell = soletrar",
    "letter = letra"
   ],
-  "ipa": "maɪ nˈeɪm ɪz sˈæm  ˈɛsɐˈɛm",
-  "cloze": "Can you ___ your name?",
+  "ipa": "maɪ neɪm ɪz sæm | ɛs eɪ ɛm",
+  "cloze": "Can you ___ your name, letter by letter?",
   "answer": "spell",
   "wrong": [
-   "say",
+   "says",
    "spelling"
   ],
   "transform": "Diga que seu nome é Alex.",
@@ -37,7 +37,7 @@ const LESSONS = [
    "see = ver"
   ],
   "ipa": "aɪ sˈiː ɐ ʃˈɪp",
-  "cloze": "I see a ___ on the sea.",
+  "cloze": "I see a ___ on the sea. (navio)",
   "answer": "ship",
   "wrong": [
    "sheep",
@@ -84,7 +84,7 @@ const LESSONS = [
    "five = cinco",
    "eight = oito"
   ],
-  "ipa": "maɪ nˈʌmbɚɹ ɪz tˈuː  fˈaɪv  ˈeɪt",
+  "ipa": "maɪ ˈnʌmbɚ ɪz tu faɪv eɪt",
   "cloze": "One, two, ___, four.",
   "answer": "three",
   "wrong": [
@@ -206,11 +206,11 @@ const LESSONS = [
    "university = universidade"
   ],
   "ipa": "aɪ hæv ɐn ˈæpəl",
-  "cloze": "It is ___ hour.",
+  "cloze": "The meeting lasts ___ hour.",
   "answer": "an",
   "wrong": [
    "a",
-   "two"
+   "an two"
   ],
   "transform": "Diga que a maçã está na mesa.",
   "target": "The apple is on the table.",
@@ -674,7 +674,7 @@ const LESSONS = [
   "id": "L29",
   "level": "A2",
   "title": "Modais: obrigação e conselho",
-  "rule": "Must e have to indicam obrigação, should conselho. Must not é proibição; don't have to é ausência de obrigação. Modais são seguidos de verbo base.",
+  "rule": "Must e have to indicam obrigação; should indica conselho. Must not é proibição; don't have to é ausência de obrigação. Modais centrais como must e should são seguidos da forma base sem to; have to é uma construção distinta.",
   "pt": "Você deveria descansar.",
   "en": "You should rest.",
   "natural": "You should rest.",
@@ -1116,7 +1116,7 @@ const LESSONS = [
    "bus = ônibus"
   ],
   "ipa": "ʃiː mˌaɪthɐv mˈɪst ðə bˈʌs",
-  "cloze": "He was abroad. He ___ been at the meeting.",
+  "cloze": "He was abroad throughout the in-person meeting. He ___ been in the room.",
   "answer": "cannot have",
   "wrong": [
    "must have",
@@ -1332,11 +1332,11 @@ const LESSONS = [
    "hypothesis = hipótese"
   ],
   "ipa": "ðə ɹɪzˈʌlts ɐpˈɪɹ tə səpˈoːɹt ðə haɪpˈɑːθəsˌɪs",
-  "cloze": "The evidence ___ suggest a link, but it is inconclusive.",
+  "cloze": "The evidence is inconclusive, so it ___ suggest a link without establishing one.",
   "answer": "may",
   "wrong": [
-   "must certainly",
-   "proves to"
+   "proves to",
+   "suggests to"
   ],
   "transform": "Reformule usando seem to.",
   "target": "The results seem to support the hypothesis.",
@@ -1380,7 +1380,7 @@ const LESSONS = [
    "plan = plano"
   ],
   "ipa": "ðə plˈæn wʌz ɛkspˈɛnsɪv  nˌɛvɚðəlˈɛs  ɪt wʌz ɐpɹˈuːvd",
-  "cloze": "The plan was expensive. ___, it was approved.",
+  "cloze": "The plan was expensive. ___, it was approved. (Escolha o conector concessivo.)",
   "answer": "Nevertheless",
   "wrong": [
    "Therefore",
@@ -1514,7 +1514,7 @@ const LESSONS = [
   "id": "L64",
   "level": "C2",
   "title": "Leitura crítica e argumentação",
-  "rule": "Diferencie alegação, evidência, pressuposto e implicação. Not necessarily rejeita conclusão automática, sem necessariamente negar a premissa.",
+  "rule": "Diferencie alegação, evidência, pressuposto e implicação. Correlação pode ser evidência relevante para investigar causalidade, mas, isoladamente, não a estabelece. Not necessarily rejeita uma inferência automática sem negar todas as possibilidades.",
   "pt": "Correlação não implica necessariamente causalidade.",
   "en": "Correlation does not necessarily imply causation.",
   "natural": "Correlation doesn't necessarily imply causation.",
@@ -1524,7 +1524,7 @@ const LESSONS = [
    "causation = causalidade"
   ],
   "ipa": "kˌɔːɹɪlˈeɪʃən dʌznˌɑːt nˌɛsɪsˈɛɹəli ɪmplˈaɪ kɔːsˈeɪʃən",
-  "cloze": "A correlation is not necessarily evidence of ___.",
+  "cloze": "Correlation alone does not establish ___.",
   "answer": "causation",
   "wrong": [
    "grammar",
