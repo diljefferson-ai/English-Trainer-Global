@@ -209,8 +209,9 @@ function dailyStreak(){let n=0,i=dailyCompleted().length?0:-1;for(;i>=-365&&dail
 function diagnosticSuggestion(){const scores=state.diagnostic?.scores;if(!Array.isArray(scores)||scores.length!==7)return null;const levels=Object.keys(LEVELS),i=scores.findIndex(n=>n<3);return levels[i<0?levels.length-1:i]}
 function dailyLevel(){
  const p=dailyData();if(p.level!=='auto'&&Object.keys(LEVELS).includes(p.level))return p.level;
- const hasProgress=LESSONS.some(l=>record(l).attempts>0);
- return (!hasProgress&&diagnosticSuggestion())||(LESSONS.find(l=>!done(l))||LESSONS[LESSONS.length-1]).level
+ const levels=Object.keys(LEVELS),suggestion=diagnosticSuggestion(),hasEarlierProgress=LESSONS.some(l=>record(l).attempts>0&&levels.indexOf(l.level)<levels.indexOf(suggestion));
+ const startAt=suggestion&&!hasEarlierProgress?levels.indexOf(suggestion):0;
+ return (LESSONS.find(l=>levels.indexOf(l.level)>=startAt&&!done(l))||LESSONS[LESSONS.length-1]).level
 }
 function dailyActivityCount(kind){let n=0;for(let i=0;i<7;i++)n+=dailyCompleted(relativeDay(-i)).filter(a=>a.kind===kind).length;return n}
 function dailyRecommendations(){
@@ -226,7 +227,8 @@ function dailyRecommendations(){
  const weak=LESSONS.filter(l=>!added.has('lesson:'+l.id)&&!doneToday.has('lesson:'+l.id)&&Object.values(record(l).weak||{}).some(n=>n>0)).sort((a,b)=>Object.values(record(b).weak).reduce((x,y)=>x+y,0)-Object.values(record(a).weak).reduce((x,y)=>x+y,0));
  if(weak.length)add(dailyActivity('reinforce',weak[0].id),'Reforço dos tipos de questão em que houve erros.');
  const next=LESSONS.find(l=>l.level===level&&!done(l)&&!doneToday.has('lesson:'+l.id)&&!added.has('lesson:'+l.id)&&!added.has('reinforce:'+l.id));
- if(next&&budget>=10)add(dailyActivity('lesson',next.id),'Próxima lição não aprovada no nível de estudo.');
+ const needsSkill=goal===15&&budget===15&&dailyActivityCount('lesson')>Math.min(...['reading','listening','conversation','writing'].map(dailyActivityCount));
+ if(next&&budget>=10&&!needsSkill)add(dailyActivity('lesson',next.id),'Próxima lição não aprovada no nível de estudo.');
  const lib=libraryData().texts,con=state.conversations||{},wr=writingData();
  const skillGroups=[
  {kind:'reading',items:LIBRARY,rank:t=>lib[t.id]?.reading?.best??-1,reason:'Treinar interpretação de textos.'},
@@ -235,6 +237,7 @@ function dailyRecommendations(){
  {kind:'writing',items:WRITING_UNITS,rank:t=>wr[t.id]?.reviewed?4:wr[t.id]?.attempts?0:-1,reason:'Produzir e revisar um texto próprio.'}
  ].sort((a,b)=>dailyActivityCount(a.kind)-dailyActivityCount(b.kind));
  for(const g of skillGroups){const options=g.items.filter(t=>t.level===level&&!doneToday.has(g.kind+':'+t.id)).sort((a,b)=>g.rank(a)-g.rank(b));for(const t of options){if(add(dailyActivity(g.kind,t.id),g.reason))break}}
+ if(next&&needsSkill)add(dailyActivity('lesson',next.id),'Próxima lição não aprovada no nível de estudo.');
  if(budget>0){const newWords=LIB_WORDS.filter(w=>LIBRARY.some(t=>t.id===w.textId&&t.level===level)&&!libraryData().words[w.id]&&!added.has('word:'+w.id)&&!doneToday.has('word:'+w.id)).slice(0,Math.min(3,budget));if(newWords.length){tasks.push({kind:'wordBatch',id:'new',key:'wordBatch:new',minutes:newWords.length,title:'Praticar '+newWords.length+' palavra(s) nova(s)',reason:'Ampliar o vocabulário do nível.',wordIds:newWords.map(w=>w.id)});budget-=newWords.length}}
  return tasks
 }
@@ -243,7 +246,7 @@ function openDailyTask(kind,id){
  const a=dailyActivity(kind,id);if(!a)return;
  switch(kind){
  case'lesson':if(due(getLesson(id)))start(id);else openLesson(id);break;
- case'reinforce':start(id,true);break;
+ case'reinforce':if(Object.values(record(getLesson(id)).weak||{}).some(n=>n>0))start(id,true);else{dailyPlan();notify('As dificuldades desta lição já foram atualizadas.')}break;
  case'reading':case'listening':openLibraryText(id,kind);break;
  case'conversation':startConversation(id);break;
  case'writing':openWriting(id);break;
