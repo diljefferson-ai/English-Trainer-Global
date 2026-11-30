@@ -86,6 +86,7 @@ self.addEventListener('fetch',e=>{
    }
    if(mediaURLs.has(absolute(relative))){
      const key=absolute(relative),range=req.headers.get('range');let r=await c.match(key);
+     if(url.searchParams.has('retry')){try{const fresh=await fetch(new Request(key,{cache:'reload'}));if(fresh.status===200&&!fresh.headers.get('Content-Type')?.includes('text/html')){try{await c.put(key,fresh.clone())}catch{}r=fresh}}catch{}}
      if(!r){try{const full=await fetch(new Request(key,{cache:'no-cache'}));if(full.status===200&&!full.headers.get('Content-Type')?.includes('text/html')){try{await c.put(key,full.clone())}catch{}r=full}else return full}catch(err){return new Response('Audio unavailable offline',{status:503})}}
      if(range){const part=await rangeResponse(r.clone(),range);if(part)return part;return fetch(req)}
      return r
