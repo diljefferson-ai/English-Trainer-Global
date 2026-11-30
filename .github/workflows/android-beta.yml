@@ -40,8 +40,8 @@ jobs:
               applicationId 'br.com.englishtrainer.beta'
               minSdk 23
               targetSdk 34
-              versionCode 50001
-              versionName '5.0.0-beta.1'
+              versionCode 50002
+              versionName '5.0.0-beta.2'
             }
           }
           dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
@@ -98,9 +98,22 @@ jobs:
           EOF
           # Bundled assets replace the browser service worker.
           sed -i "s/if('serviceWorker'in navigator/if(false\&\&'serviceWorker'in navigator/" app/src/main/assets/app.js
+          # Prefer bundled MP3 in automatic mode; explicit device voice remains available.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('app/src/main/assets/app.js')
+          s = p.read_text()
+          old = "if(t&&voicePreference!=='mp3'&&(v||preferBrowserAudio()))"
+          new = "if(t&&voicePreference!=='mp3'&&voicePreference!=='auto'&&(v||preferBrowserAudio()))"
+          assert s.count(old)==1, 'Audio routing changed upstream'
+          s = s.replace(old,new)
+          s = s.replace('Automático — priorizar vozes naturais','Automático — priorizar MP3 incorporado')
+          s = s.replace("voicePreference==='mp3'?'Usando os arquivos MP3 existentes.'","(voicePreference==='mp3'||voicePreference==='auto')?'Usando os arquivos MP3 incorporados.'")
+          p.write_text(s)
+          PY
           gradle :app:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: English-Trainer-Global-5.0.0-beta1
+          name: English-Trainer-Global-5.0.0-beta2
           path: android-beta/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
