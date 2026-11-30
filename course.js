@@ -36,8 +36,8 @@ const LESSONS = [
    "sheep = ovelha",
    "see = ver"
   ],
-  "ipa": "aɪ sˈiː ɐ ʃˈɪp",
-  "cloze": "I see a ___ on the sea. (navio)",
+  "ipa": "aɪ si ə ʃɪp",
+  "cloze": "I see a ___ at sea. (navio)",
   "answer": "ship",
   "wrong": [
    "sheep",
@@ -60,7 +60,7 @@ const LESSONS = [
    "meet = conhecer",
    "goodbye = adeus"
   ],
-  "ipa": "həlˈoʊ  nˈaɪs tə mˈiːt juː",
+  "ipa": "həˈloʊ | naɪs tə mit ju",
   "cloze": "Nice to ___ you.",
   "answer": "meet",
   "wrong": [
@@ -108,7 +108,7 @@ const LESSONS = [
    "speak = falar",
    "slowly = devagar"
   ],
-  "ipa": "plˈiːz spˈiːk slˈoʊli",
+  "ipa": "pliz spik ˈsloʊli",
   "cloze": "Please ___ again.",
   "answer": "repeat",
   "wrong": [
@@ -133,7 +133,7 @@ const LESSONS = [
    "like = gostar",
    "music = música"
   ],
-  "ipa": "aɪ lˈaɪk mjˈuːzɪk",
+  "ipa": "aɪ laɪk ˈmjuzɪk",
   "cloze": "___ like music.",
   "answer": "I",
   "wrong": [
@@ -157,7 +157,7 @@ const LESSONS = [
    "am = sou/estou",
    "a = um/uma"
   ],
-  "ipa": "aɪɐm ɐ stˈuːdənt",
+  "ipa": "aɪ æm ə ˈstudənt",
   "cloze": "She ___ happy.",
   "answer": "is",
   "wrong": [
@@ -181,7 +181,7 @@ const LESSONS = [
    "not = não",
    "yes = sim"
   ],
-  "ipa": "ɑːɹ juː ɹˈɛdi",
+  "ipa": "ɑɹ ju ˈɹɛdi",
   "cloze": "___ you ready?",
   "answer": "Are",
   "wrong": [
@@ -205,7 +205,7 @@ const LESSONS = [
    "hour = hora",
    "university = universidade"
   ],
-  "ipa": "aɪ hæv ɐn ˈæpəl",
+  "ipa": "aɪ hæv ən ˈæpəl",
   "cloze": "The meeting lasts ___ hour.",
   "answer": "an",
   "wrong": [
@@ -229,7 +229,7 @@ const LESSONS = [
    "books = livros",
    "those = aqueles"
   ],
-  "ipa": "ðiːz ɑːɹ maɪ bˈʊks",
+  "ipa": "ðiz ɑɹ maɪ bʊks",
   "cloze": "___ are my shoes.",
   "answer": "These",
   "wrong": [
@@ -253,7 +253,7 @@ const LESSONS = [
    "mine = meu/minha",
    "her = dela"
   ],
-  "ipa": "ðɪs ɪz mˈiəz bˈæɡ",
+  "ipa": "ðɪs ɪz ˈmiəz bæɡ",
   "cloze": "This is ___ bag. She owns it.",
   "answer": "her",
   "wrong": [
@@ -277,7 +277,7 @@ const LESSONS = [
    "car = carro",
    "years old = anos de idade"
   ],
-  "ipa": "hiː hɐz ɐ kˈɑːɹ",
+  "ipa": "hi hæz ə kɑɹ",
   "cloze": "He ___ a car.",
   "answer": "has",
   "wrong": [
@@ -300,7 +300,7 @@ const LESSONS = [
    "study = estudar",
    "every day = todos os dias"
   ],
-  "ipa": "ʃiː stˈʌdiz ˈɪŋɡlɪʃ ˈɛvɹi dˈeɪ",
+  "ipa": "ʃi ˈstʌdiz ˈɪŋɡlɪʃ ˈɛvɹi deɪ",
   "cloze": "She ___ English every day.",
   "answer": "studies",
   "wrong": [
@@ -324,7 +324,7 @@ const LESSONS = [
    "like = gostar",
    "does = auxiliar"
   ],
-  "ipa": "dˈʌz hiː lˈaɪk kˈɔfi",
+  "ipa": "dʌz hi laɪk ˈkɔfi",
   "cloze": "Does he ___ coffee?",
   "answer": "like",
   "wrong": [
@@ -348,7 +348,7 @@ const LESSONS = [
    "live = morar",
    "who = quem"
   ],
-  "ipa": "wˌɛɹ dˈuː juː lˈɪv",
+  "ipa": "wɛɹ du ju lɪv",
   "cloze": "___ do you live? In Brazil.",
   "answer": "Where",
   "wrong": [
@@ -372,7 +372,7 @@ const LESSONS = [
    "table = mesa",
    "on = sobre"
   ],
-  "ipa": "ðə bˈʊk ɪz ɑːnðə tˈeɪbəl",
+  "ipa": "ðə bʊk ɪz ɑn ðə ˈteɪbəl",
   "cloze": "The keys are ___ the box. They are inside it.",
   "answer": "in",
   "wrong": [
@@ -396,7 +396,7 @@ const LESSONS = [
    "room = sala",
    "there are = há"
   ],
-  "ipa": "ðɛɹˌɑːɹ tˈuː tʃˈɛɹz ɪnðə ɹˈuːm",
+  "ipa": "ðɛɹ ɑɹ tu tʃɛɹz ɪn ðə ɹum",
   "cloze": "There ___ two chairs.",
   "answer": "are",
   "wrong": [
@@ -420,7 +420,7 @@ const LESSONS = [
    "red = vermelho",
    "car = carro"
   ],
-  "ipa": "ɪɾ ɪz ɐ smˈɔːl ɹˈɛd kˈɑːɹ",
+  "ipa": "ɪt ɪz ə smɔl ɹɛd kɑɹ",
   "cloze": "It is a ___ car.",
   "answer": "small red",
   "wrong": [
@@ -443,7 +443,7 @@ const LESSONS = [
    "swim = nadar",
    "can = poder/saber"
   ],
-  "ipa": "aɪ kæn swˈɪm",
+  "ipa": "aɪ kæn swɪm",
   "cloze": "She can ___ well.",
   "answer": "swim",
   "wrong": [
@@ -467,7 +467,7 @@ const LESSONS = [
    "eight = oito",
    "always = sempre"
   ],
-  "ipa": "aɪ wˈɜːk æɾ ˈeɪt əklˈɑːk",
+  "ipa": "aɪ wɝk æt eɪt əˈklɑk",
   "cloze": "I work ___ Monday.",
   "answer": "on",
   "wrong": [
@@ -491,7 +491,7 @@ const LESSONS = [
    "need = precisar",
    "some = algum/um pouco"
   ],
-  "ipa": "aɪ nˈiːd sˌʌm wˈɔːɾɚ",
+  "ipa": "aɪ nid sʌm ˈwɔtɚ",
   "cloze": "How ___ water do you need?",
   "answer": "much",
   "wrong": [
@@ -515,7 +515,7 @@ const LESSONS = [
    "me = me",
    "them = os/as"
   ],
-  "ipa": "ʃiː hˈɛlps mˌiː",
+  "ipa": "ʃi hɛlps mi",
   "cloze": "I know ___. He is my friend.",
   "answer": "him",
   "wrong": [
@@ -539,7 +539,7 @@ const LESSONS = [
    "now = agora",
    "reading = lendo"
   ],
-  "ipa": "aɪɐm ɹˈiːdɪŋ nˈaʊ",
+  "ipa": "aɪ æm ˈɹidɪŋ naʊ",
   "cloze": "They ___ studying now.",
   "answer": "are",
   "wrong": [
@@ -563,7 +563,7 @@ const LESSONS = [
    "home = casa",
    "yesterday = ontem"
   ],
-  "ipa": "wiː wɜːɹ æt hˈoʊm",
+  "ipa": "wi wɝ æt hoʊm",
   "cloze": "I ___ tired yesterday.",
   "answer": "was",
   "wrong": [
@@ -579,7 +579,7 @@ const LESSONS = [
   "level": "A2",
   "title": "Passado simples: verbos regulares",
   "rule": "Afirmativa usa -ed, com ajustes de grafia: study → studied. A pronúncia de -ed pode ser /t/, /d/ ou /ɪd/.",
-  "pt": "Eu visitei minha amiga ontem.",
+  "pt": "Visitei um amigo ou uma amiga ontem.",
   "en": "I visited my friend yesterday.",
   "natural": "I visited my friend yesterday.",
   "vocab": [
@@ -587,7 +587,7 @@ const LESSONS = [
    "friend = amigo(a)",
    "yesterday = ontem"
   ],
-  "ipa": "aɪ vˈɪzɪɾᵻd maɪ fɹˈɛnd jˈɛstɚdˌeɪ",
+  "ipa": "aɪ ˈvɪzɪtɪd maɪ fɹɛnd ˈjɛstɚdeɪ",
   "cloze": "She ___ yesterday. (work)",
   "answer": "worked",
   "wrong": [
@@ -611,7 +611,7 @@ const LESSONS = [
    "went = foi",
    "home = casa"
   ],
-  "ipa": "ʃiː wɛnt hˈoʊm",
+  "ipa": "ʃi wɛnt hoʊm",
   "cloze": "Did she ___ home?",
   "answer": "go",
   "wrong": [
@@ -635,7 +635,7 @@ const LESSONS = [
    "tomorrow = amanhã",
    "visit = visitar"
   ],
-  "ipa": "aɪɐm ɡˌoʊɪŋ tə vˈɪzɪt maɪ ˈænt təmˈɔːɹoʊ",
+  "ipa": "aɪ æm ˈɡoʊɪŋ tə ˈvɪzɪt maɪ ænt təˈmɑɹoʊ",
   "cloze": "Look at the clouds. It is going to ___.",
   "answer": "rain",
   "wrong": [
@@ -659,7 +659,7 @@ const LESSONS = [
    "than = do que",
    "best = melhor"
   ],
-  "ipa": "ðɪs bˈʊk ɪz tʃˈiːpɚ ðɐn ðˈætwˌʌn",
+  "ipa": "ðɪs bʊk ɪz ˈtʃipɚ ðæn ðæt wʌn",
   "cloze": "This is the ___ book here. (good)",
   "answer": "best",
   "wrong": [
@@ -683,7 +683,7 @@ const LESSONS = [
    "rest = descansar",
    "must = dever"
   ],
-  "ipa": "juː ʃˌʊd ɹˈɛst",
+  "ipa": "ju ʃʊd ɹɛst",
   "cloze": "You ___ smoke here. It is forbidden.",
   "answer": "must not",
   "wrong": [
@@ -707,7 +707,7 @@ const LESSONS = [
    "coffee = café",
    "please = por favor"
   ],
-  "ipa": "aɪ wʊd lˈaɪk ɐ kˈɔfi  plˈiːz",
+  "ipa": "aɪ wʊd laɪk ə ˈkɔfi pliz",
   "cloze": "I would like ___ a table.",
   "answer": "to book",
   "wrong": [
@@ -731,7 +731,7 @@ const LESSONS = [
    "along = ao longo",
    "street = rua"
   ],
-  "ipa": "wˈɔːk ɐlˈɑːŋ ðə stɹˈiːt",
+  "ipa": "wɔk əˈlɔŋ ðə stɹit",
   "cloze": "Go ___ the bridge to the other side.",
   "answer": "across",
   "wrong": [
@@ -755,7 +755,7 @@ const LESSONS = [
    "because = porque",
    "rain = chover"
   ],
-  "ipa": "aɪ stˈeɪd hˈoʊm bɪkˈʌz ɪt wʌz ɹˈeɪnɪŋ",
+  "ipa": "aɪ steɪd hoʊm bɪˈkʌz ɪt wʌz ˈɹeɪnɪŋ",
   "cloze": "It was raining, ___ I stayed home.",
   "answer": "so",
   "wrong": [
@@ -779,7 +779,7 @@ const LESSONS = [
    "when = quando",
    "call = ligar"
   ],
-  "ipa": "aɪ wʌz kˈʊkɪŋ wɛn juː kˈɔːld",
+  "ipa": "aɪ wʌz ˈkʊkɪŋ wɛn ju kɔld",
   "cloze": "I ___ when you called.",
   "answer": "was cooking",
   "wrong": [
@@ -803,7 +803,7 @@ const LESSONS = [
    "before = antes",
    "experience = experiência"
   ],
-  "ipa": "aɪ hɐvbɪn tə lˈʌndən bɪfˈoːɹ",
+  "ipa": "aɪ hæv bɪn tə ˈlʌndən bɪˈfɔɹ",
   "cloze": "Have you ever ___ to London?",
   "answer": "been",
   "wrong": [
@@ -827,7 +827,7 @@ const LESSONS = [
    "for = por/há",
    "yet = ainda/já"
   ],
-  "ipa": "aɪ hæv lˈɪvd hˈɪɹ fɔːɹ θɹˈiː jˈɪɹz",
+  "ipa": "aɪ hæv lɪvd hɪɹ fɔɹ θɹi jɪɹz",
   "cloze": "I have lived here ___ 2020.",
   "answer": "since",
   "wrong": [
@@ -851,7 +851,7 @@ const LESSONS = [
    "for = por/há",
    "been = particípio de be"
   ],
-  "ipa": "aɪ hɐvbɪn stˈʌdɪɪŋ fɔːɹ tˈuː ˈaɪʊɹz",
+  "ipa": "aɪ hæv bɪn ˈstʌdiɪŋ fɔɹ tu ˈaʊɚz",
   "cloze": "She has been ___ all morning.",
   "answer": "working",
   "wrong": [
@@ -875,8 +875,8 @@ const LESSONS = [
    "left = particípio de leave",
    "already = já"
   ],
-  "ipa": "wˌɛn aɪ ɚɹˈaɪvd  ʃiː hæd ɔːlɹˌɛdi lˈɛft",
-  "cloze": "By the time I arrived, she had ___.",
+  "ipa": "wɛn aɪ əˈɹaɪvd ʃi hæd ɔlˈɹɛdi lɛft",
+  "cloze": "By the time I arrived, she had ___. (leave)",
   "answer": "left",
   "wrong": [
    "leave",
@@ -899,7 +899,7 @@ const LESSONS = [
    "stay = ficar",
    "if = se"
   ],
-  "ipa": "ɪf ɪt ɹˈeɪnz  wiː wɪl stˈeɪ hˈoʊm",
+  "ipa": "ɪf ɪt ɹeɪnz wi wɪl steɪ hoʊm",
   "cloze": "If it ___ tomorrow, we will stay home.",
   "answer": "rains",
   "wrong": [
@@ -923,7 +923,7 @@ const LESSONS = [
    "travel = viajar",
    "would = modal hipotético"
   ],
-  "ipa": "ɪf aɪ hæd mˈoːɹ tˈaɪm  aɪ wʊd tɹˈævəl mˈoːɹ",
+  "ipa": "ɪf aɪ hæd mɔɹ taɪm aɪ wʊd ˈtɹævəl mɔɹ",
   "cloze": "If I had money, I ___ travel.",
   "answer": "would",
   "wrong": [
@@ -947,7 +947,7 @@ const LESSONS = [
    "read = ler",
    "want = querer"
   ],
-  "ipa": "aɪ ɛndʒˈɔɪ ɹˈiːdɪŋ",
+  "ipa": "aɪ ɪnˈdʒɔɪ ˈɹidɪŋ",
   "cloze": "I enjoy ___ books.",
   "answer": "reading",
   "wrong": [
@@ -971,7 +971,7 @@ const LESSONS = [
    "teacher = professor",
    "who = que"
   ],
-  "ipa": "ðə mˈæn hˌuː lˈɪvz nˈɛkst dˈoːɹ ɪz ɐ tˈiːtʃɚ",
+  "ipa": "ðə mæn hu lɪvz nɛkst dɔɹ ɪz ə ˈtitʃɚ",
   "cloze": "The woman ___ called is my friend.",
   "answer": "who",
   "wrong": [
@@ -995,7 +995,7 @@ const LESSONS = [
    "built = particípio de build",
    "by = por"
   ],
-  "ipa": "ðə bɹˈɪdʒ wʌz bˈɪlt ɪn nˈaɪntiːnhˈʌndɹəd nˈaɪnti",
+  "ipa": "ðə bɹɪdʒ wʌz bɪlt ɪn ˌnaɪnˈtin ˈnaɪnti",
   "cloze": "The bridge was ___ in 1990.",
   "answer": "built",
   "wrong": [
@@ -1019,8 +1019,8 @@ const LESSONS = [
    "tired = cansado",
    "tell = contar"
   ],
-  "ipa": "ʃiː sˈɛd ʃiː wʌz tˈaɪɚd",
-  "cloze": "She asked where I ___.",
+  "ipa": "ʃi sɛd ʃi wʌz ˈtaɪɚd",
+  "cloze": "She asked where I ___. (live; use backshift)",
   "answer": "lived",
   "wrong": [
    "did live",
@@ -1043,7 +1043,7 @@ const LESSONS = [
    "light = luz",
    "look after = cuidar de"
   ],
-  "ipa": "plˈiːz tˈɜːn ˈɔf ðə lˈaɪt",
+  "ipa": "pliz tɝn ɔf ðə laɪt",
   "cloze": "Please turn ___ off. (the light)",
   "answer": "it",
   "wrong": [
@@ -1067,7 +1067,7 @@ const LESSONS = [
    "studied = estudado",
    "would have = teria"
   ],
-  "ipa": "ɪf aɪ hæd stˈʌdid  aɪ wʊdhɐv pˈæst",
+  "ipa": "ɪf aɪ hæd ˈstʌdid aɪ wʊd hæv pæst",
   "cloze": "If I had left earlier, I would have ___ the train.",
   "answer": "caught",
   "wrong": [
@@ -1091,7 +1091,7 @@ const LESSONS = [
    "now = agora",
    "tired = cansado"
   ],
-  "ipa": "ɪf aɪ hæd slˈɛpt mˈoːɹ  aɪ wʊd nˌɑːt biː tˈaɪɚd nˈaʊ",
+  "ipa": "ɪf aɪ hæd slɛpt mɔɹ aɪ wʊd nɑt bi ˈtaɪɚd naʊ",
   "cloze": "If I had studied medicine, I ___ a doctor now.",
   "answer": "would be",
   "wrong": [
@@ -1115,7 +1115,7 @@ const LESSONS = [
    "miss = perder",
    "bus = ônibus"
   ],
-  "ipa": "ʃiː mˌaɪthɐv mˈɪst ðə bˈʌs",
+  "ipa": "ʃi maɪt hæv mɪst ðə bʌs",
   "cloze": "He was abroad throughout the in-person meeting. He ___ been in the room.",
   "answer": "cannot have",
   "wrong": [
@@ -1139,7 +1139,7 @@ const LESSONS = [
    "project = projeto",
    "finish = terminar"
   ],
-  "ipa": "baɪ fɹˈaɪdeɪ  aɪ wɪl hæv fˈɪnɪʃt ðə pɹˈɑːdʒɛkt",
+  "ipa": "baɪ ˈfɹaɪdeɪ aɪ wɪl hæv ˈfɪnɪʃt ðə ˈpɹɑdʒɛkt",
   "cloze": "By noon, I will have ___ the report.",
   "answer": "finished",
   "wrong": [
@@ -1163,7 +1163,7 @@ const LESSONS = [
    "regret = arrependimento",
    "time = tempo"
   ],
-  "ipa": "aɪ wˈɪʃ aɪ hæd mˈoːɹ tˈaɪm",
+  "ipa": "aɪ wɪʃ aɪ hæd mɔɹ taɪm",
   "cloze": "I wish I had ___ earlier. (leave)",
   "answer": "left",
   "wrong": [
@@ -1187,8 +1187,8 @@ const LESSONS = [
    "car = carro",
    "have something done = mandar fazer"
   ],
-  "ipa": "aɪ hæd maɪ kˈɑːɹ ɹɪpˈɛɹd",
-  "cloze": "I had my phone ___.",
+  "ipa": "aɪ hæd maɪ kɑɹ ɹɪˈpɛɹd",
+  "cloze": "I had my phone ___. (fix)",
   "answer": "fixed",
   "wrong": [
    "fix",
@@ -1211,7 +1211,7 @@ const LESSONS = [
    "rain = chuva",
    "go out = sair"
   ],
-  "ipa": "dɪspˈaɪt ðə ɹˈeɪn  wiː wɛnt ˈaʊt",
+  "ipa": "dɪˈspaɪt ðə ɹeɪn wi wɛnt aʊt",
   "cloze": "___ it was raining, we went out.",
   "answer": "Although",
   "wrong": [
@@ -1235,7 +1235,7 @@ const LESSONS = [
    "could = poderia",
    "tell = dizer"
   ],
-  "ipa": "kʊd juː tˈɛl mˌiː wˌɛɹ ðə stˈeɪʃən ɪz",
+  "ipa": "kʊd ju tɛl mi wɛɹ ðə ˈsteɪʃən ɪz",
   "cloze": "Do you know where the station ___?",
   "answer": "is",
   "wrong": [
@@ -1259,7 +1259,7 @@ const LESSONS = [
    "take a break = fazer pausa",
    "heavy rain = chuva forte"
   ],
-  "ipa": "wiː nˈiːd tə mˌeɪk ɐ dᵻsˈɪʒən",
+  "ipa": "wi nid tə meɪk ə dɪˈsɪʒən",
   "cloze": "We need to ___ a decision.",
   "answer": "make",
   "wrong": [
@@ -1283,7 +1283,7 @@ const LESSONS = [
    "such = tão/tal",
    "clear = claro"
   ],
-  "ipa": "ɹˈɛɹli dˈuː aɪ sˈiː sˈʌtʃ ɐ klˈɪɹ ˈænsɚ",
+  "ipa": "ˈɹɛɹli du aɪ si sʌtʃ ə klɪɹ ˈænsɚ",
   "cloze": "Never ___ I seen anything like it.",
   "answer": "have",
   "wrong": [
@@ -1307,7 +1307,7 @@ const LESSONS = [
    "cause = causar",
    "problem = problema"
   ],
-  "ipa": "ɪt wʌzðə lˈæk ʌv tˈaɪm ðæt kˈɔːzd ðə pɹˈɑːbləm",
+  "ipa": "ɪt wʌz ðə læk əv taɪm ðæt kɔzd ðə ˈpɹɑbləm",
   "cloze": "What I need ___ more time.",
   "answer": "is",
   "wrong": [
@@ -1331,8 +1331,8 @@ const LESSONS = [
    "support = apoiar",
    "hypothesis = hipótese"
   ],
-  "ipa": "ðə ɹɪzˈʌlts ɐpˈɪɹ tə səpˈoːɹt ðə haɪpˈɑːθəsˌɪs",
-  "cloze": "The evidence is inconclusive, so it ___ suggest a link without establishing one.",
+  "ipa": "ðə ɹɪˈzʌlts əˈpɪɹ tə səˈpɔɹt ðə haɪˈpɑθəsɪs",
+  "cloze": "The evidence is inconclusive, so it ___ suggest a link without establishing one. (possibility)",
   "answer": "may",
   "wrong": [
    "proves to",
@@ -1355,7 +1355,7 @@ const LESSONS = [
    "costs = custos",
    "significant = significativo"
   ],
-  "ipa": "ðə ɹɪdˈʌkʃən ɪn kˈɔsts wʌz sɪɡnˈɪfɪkənt",
+  "ipa": "ðə ɹɪˈdʌkʃən ɪn kɔsts wʌz sɪɡˈnɪfɪkənt",
   "cloze": "The ___ of the data took two hours. (analyse)",
   "answer": "analysis",
   "wrong": [
@@ -1379,7 +1379,7 @@ const LESSONS = [
    "approve = aprovar",
    "plan = plano"
   ],
-  "ipa": "ðə plˈæn wʌz ɛkspˈɛnsɪv  nˌɛvɚðəlˈɛs  ɪt wʌz ɐpɹˈuːvd",
+  "ipa": "ðə plæn wʌz ɪkˈspɛnsɪv | ˌnɛvɚðəˈlɛs ɪt wʌz əˈpɹuvd",
   "cloze": "The plan was expensive. ___, it was approved. (Escolha o conector concessivo.)",
   "answer": "Nevertheless",
   "wrong": [
@@ -1403,7 +1403,7 @@ const LESSONS = [
    "send = enviar",
    "file = arquivo"
   ],
-  "ipa": "wʊd juː mˈaɪnd sˈɛndɪŋ ðə fˈaɪl",
+  "ipa": "wʊd ju maɪnd ˈsɛndɪŋ ðə faɪl",
   "cloze": "Would you mind ___ the window?",
   "answer": "opening",
   "wrong": [
@@ -1427,8 +1427,8 @@ const LESSONS = [
    "rise = subir",
    "remain stable = manter-se estável"
   ],
-  "ipa": "ðə ɹɪpˈoːɹt ˈɪndᵻkˌeɪts ðæt kˈɔsts ɹˈoʊz bˌʌt sˈeɪlz ɹɪmˈeɪnd stˈeɪbəl",
-  "cloze": "Sales ___ stable despite rising costs.",
+  "ipa": "ðə ɹɪˈpɔɹt ˈɪndɪkeɪts ðæt kɔsts ɹoʊz bʌt seɪlz ɹɪˈmeɪnd ˈsteɪbəl",
+  "cloze": "Sales ___ stable despite rising costs. (remain, past tense)",
   "answer": "remained",
   "wrong": [
    "raised",
@@ -1451,7 +1451,7 @@ const LESSONS = [
    "stingy = avarento",
    "connotation = conotação"
   ],
-  "ipa": "ʃiː ɪz fɹˈuːɡəl  nˌɑːt stˈɪndʒi",
+  "ipa": "ʃi ɪz ˈfɹuɡəl nɑt ˈstɪndʒi",
   "cloze": "He is careful with money without being mean. He is ___.",
   "answer": "frugal",
   "wrong": [
@@ -1467,7 +1467,7 @@ const LESSONS = [
   "level": "C2",
   "title": "Implícito, ironia e inferência",
   "rule": "O significado pragmático depende do contexto, não só das palavras. Great timing dito após um atraso pode ser irônico. Não presuma ironia sem evidência.",
-  "pt": "Que ótimo momento para chegar! (dito ironicamente após atraso)",
+  "pt": "Que ótima hora! (pode ser irônico após um atraso)",
   "en": "Great timing!",
   "natural": "Great timing!",
   "vocab": [
@@ -1475,7 +1475,7 @@ const LESSONS = [
    "irony = ironia",
    "imply = insinuar"
   ],
-  "ipa": "ɡɹˈeɪt tˈaɪmɪŋ",
+  "ipa": "ɡɹeɪt ˈtaɪmɪŋ",
   "cloze": "After a two-hour delay, \"Great timing!\" may be ___.",
   "answer": "ironic",
   "wrong": [
@@ -1499,7 +1499,7 @@ const LESSONS = [
    "learn = aprender",
    "act = agir"
   ],
-  "ipa": "ðə plˈæn wʌz sˈɪmpəl  tə lˈɪsən  tə lˈɜːn  ænd tʊ ˈækt",
+  "ipa": "ðə plæn wʌz ˈsɪmpəl tə ˈlɪsən tə lɝn ænd tə ækt",
   "cloze": "The goal is to listen, to learn, and to ___.",
   "answer": "act",
   "wrong": [
@@ -1523,7 +1523,7 @@ const LESSONS = [
    "imply = implicar",
    "causation = causalidade"
   ],
-  "ipa": "kˌɔːɹɪlˈeɪʃən dʌznˌɑːt nˌɛsɪsˈɛɹəli ɪmplˈaɪ kɔːsˈeɪʃən",
+  "ipa": "ˌkɔɹəˈleɪʃən dʌz nɑt ˌnɛsəˈsɛɹəli ɪmˈplaɪ kɔˈzeɪʃən",
   "cloze": "Correlation alone does not establish ___.",
   "answer": "causation",
   "wrong": [
@@ -1547,7 +1547,7 @@ const LESSONS = [
    "flexible = flexível",
    "approval = aprovação"
   ],
-  "ipa": "ðə dˈɛdlaɪn ɪz flˈɛksɪbəl  bˌʌt ɐpɹˈuːvəl ɪz nˌɑːt ɡˌæɹəntˈiːd",
+  "ipa": "ðə ˈdɛdlaɪn ɪz ˈflɛksəbəl bʌt əˈpɹuvəl ɪz nɑt ˌɡɛɹənˈtid",
   "cloze": "Approval is not ___; it remains uncertain.",
   "answer": "guaranteed",
   "wrong": [
