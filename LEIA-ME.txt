@@ -1,0 +1,29 @@
+ENGLISH TRAINER GLOBAL — V3
+
+CONTEÚDO
+65 lições em 7 etapas (Pré-A1, A1, A2, B1, B2, C1, C2), 325 itens de prática (5 por lição), 14 desafios objetivos de leitura e escuta (2 por nível), tarefas de fala e escrita, 12 grupos de vocabulário e 169 arquivos MP3 sintéticos. O material é uma trilha introdutória e de prática progressiva, não um curso completo certificado de proficiência.
+
+PUBLICAR NO GITHUB PAGES
+1. Extraia o ZIP para uma pasta no computador.
+2. Abra https://github.com/diljefferson-ai/English-Trainer-Global.
+3. Na raiz do repositório (onde está o index.html antigo), carregue todos os arquivos do pacote e a pasta audio inteira, preservando os nomes e a estrutura. Substitua arquivos com o mesmo nome. Não coloque o projeto dentro de outra pasta.
+4. Faça commit. Verifique Settings > Pages e mantenha a configuração de publicação já utilizada.
+5. Abra https://diljefferson-ai.github.io/English-Trainer-Global/ após a publicação. Confirme que o cabeçalho exibe V3. Caso a versão anterior permaneça em cache, feche as abas do aplicativo e reabra; se necessário, exporte qualquer backup disponível e limpe os dados do site. Limpar dados pode apagar o progresso e caderno locais.
+6. Para instalação como aplicativo em Android, acesse pelo navegador compatível com PWA e use a opção Instalar aplicativo/Adicionar à tela inicial, quando oferecida.
+
+ARQUIVOS
+index.html, style.css, app.js, course.js, manifest.json, sw.js, icon-192.png, icon-512.png, audio/.
+Não há dependência de bibliotecas externas, chave de API, servidor de banco de dados ou cobrança de IA. O aplicativo não é um APK nativo.
+
+ÁUDIO E OFFLINE
+Os botões principais reproduzem MP3 incluídos no pacote (gerados com eSpeak, inglês americano, voz sintética). A opção Voz do dispositivo usa a síntese do navegador, quando disponível. O service worker prepara o cache dos recursos após o primeiro acesso por HTTPS/localhost. A disponibilidade offline depende de instalação bem-sucedida do cache e das políticas de armazenamento do navegador. O microfone é opcional e exige permissão; a gravação não é enviada ao servidor, não é salva em backup e não é avaliada automaticamente.
+
+PROGRESSO
+São contabilizadas as primeiras respostas de cada sessão. A aprovação exige 4/5 acertos nos modelos cadastrados; o corretor não julga todos os sinônimos, traduções ou textos possíveis. A revisão usa intervalos de 1, 3, 7, 14, 30 e 60 dias. A repetição antecipada não avança o intervalo; uma falha reinicia o calendário. A escrita livre e a fala são atividades de produção e autoavaliação, não testes certificados. O aplicativo tenta preservar as frases antigas armazenadas em etNotes na mesma origem; não converte o progresso antigo de leitura em aprovações. A versão nova usa etGlobalV3. Exporte o backup pelo Caderno.
+
+VALIDAÇÃO
+Sintaxe JavaScript validada por Node.js. Testes lógicos com DOM simulado verificaram 65 lições, 7 níveis, 12 grupos de vocabulário, existência dos MP3 referenciados, renderização lógica de oito páginas, equivalência de contrações e revisão espaçada. A execução de Chromium foi bloqueada pela política do ambiente, tanto em localhost quanto por file://; portanto, a reprodução efetiva no navegador, o fluxo de instalação PWA, o cache offline, o microfone e o comportamento em Android não puderam ser verificados neste ambiente. Teste-os após publicação.
+
+REFERÊNCIA CURRICULAR
+Council of Europe, CEFR Companion Volume (2020): https://www.coe.int/en/web/common-european-framework-reference-languages/cefr-descriptors
+Material de lições e exercícios elaborado para English Trainer Global. A correspondência de dificuldade com o CEFR é orientativa, não validada por instituição certificadora.
