@@ -18,6 +18,43 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Regenerate lesson audio with neural English voice
+        shell: bash
+        run: |
+          python3 -m pip install edge-tts==7.2.3
+          node - <<'JS' > lesson-audio.json
+          const fs = require('fs'), vm = require('vm');
+          const ctx = vm.createContext({});
+          vm.runInContext(fs.readFileSync('course.js','utf8'),ctx);
+          const rows = vm.runInContext('LESSONS.map(l => ({id:l.id,en:l.en,natural:l.natural,target:l.target}))',ctx);
+          console.log(JSON.stringify(rows));
+          JS
+          python3 - <<'PY'
+          import asyncio, json, pathlib, edge_tts
+          async def main():
+              rows = json.loads(pathlib.Path('lesson-audio.json').read_text())
+              assert len(rows) >= 65
+              for row in rows:
+                  for kind in ('en','natural','target'):
+                      path = pathlib.Path(row['id']+'-'+kind+'.mp3')
+                      if not path.exists():
+                          continue
+                      text = row[kind]
+                      if row['id']=='L01':
+                          text = text.replace('S-A-M','S, A, M')
+                      tmp = path.with_suffix('.tmp.mp3')
+                      for attempt in range(3):
+                          try:
+                              await edge_tts.Communicate(text, 'en-US-JennyNeural', rate='-5%').save(str(tmp))
+                              assert tmp.stat().st_size > 1000
+                              tmp.replace(path)
+                              break
+                          except Exception:
+                              if attempt == 2:
+                                  raise
+                              await asyncio.sleep(3*(attempt+1))
+          asyncio.run(main())
+          PY
       - name: Prepare Android project
         shell: bash
         run: |
@@ -40,8 +77,8 @@ jobs:
               applicationId 'br.com.englishtrainer.beta'
               minSdk 23
               targetSdk 34
-              versionCode 50002
-              versionName '5.0.0-beta.2'
+              versionCode 50003
+              versionName '5.0.0-beta.3'
             }
           }
           dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
@@ -114,6 +151,6 @@ jobs:
           gradle :app:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: English-Trainer-Global-5.0.0-beta2
+          name: English-Trainer-Global-5.0.0-beta3
           path: android-beta/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
