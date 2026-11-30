@@ -30,6 +30,7 @@ jobs:
           rootProject.name = 'EnglishTrainerBeta'
           include ':app'
           EOF
+          printf 'android.useAndroidX=true\n' > gradle.properties
           cat > app/build.gradle <<'EOF'
           plugins { id 'com.android.application' version '8.7.3' }
           android {
@@ -97,7 +98,7 @@ jobs:
           EOF
           # Bundled assets replace the browser service worker.
           sed -i "s/if('serviceWorker'in navigator/if(false\&\&'serviceWorker'in navigator/" app/src/main/assets/app.js
-          gradle :app:assembleDebug --no-daemon
+          gradle :app:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: English-Trainer-Global-5.0.0-beta1
