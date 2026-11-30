@@ -1,0 +1,105 @@
+name: Android beta APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/android-beta.yml'
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Prepare Android project
+        shell: bash
+        run: |
+          mkdir -p android-beta/app/src/main/java/br/com/englishtrainer/beta android-beta/app/src/main/assets
+          cp index.html style.css app.js course.js lexicon.js language.js manifest.json icon-*.png *.mp3 android-beta/app/src/main/assets/
+          cd android-beta
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = 'EnglishTrainerBeta'
+          include ':app'
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.7.3' }
+          android {
+            namespace 'br.com.englishtrainer.beta'
+            compileSdk 35
+            defaultConfig {
+              applicationId 'br.com.englishtrainer.beta'
+              minSdk 23
+              targetSdk 34
+              versionCode 50001
+              versionName '5.0.0-beta.1'
+            }
+          }
+          dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+            <application android:label="English Trainer Beta" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/java/br/com/englishtrainer/beta/MainActivity.java <<'EOF'
+          package br.com.englishtrainer.beta;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.*;
+          import android.net.Uri;
+          import android.content.pm.PackageManager;
+          import androidx.webkit.WebViewAssetLoader;
+          public class MainActivity extends Activity {
+            WebView web;
+            PermissionRequest pending;
+            final String origin="https://appassets.androidplatform.net";
+            @Override public void onCreate(Bundle b){
+              super.onCreate(b);
+              web=new WebView(this);
+              setContentView(web);
+              WebSettings s=web.getSettings();
+              s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
+              s.setAllowFileAccess(false); s.setAllowContentAccess(false);
+              WebViewAssetLoader loader=new WebViewAssetLoader.Builder().addPathHandler("/assets/",new WebViewAssetLoader.AssetsPathHandler(this)).build();
+              web.setWebViewClient(new WebViewClient(){
+                @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){return loader.shouldInterceptRequest(r.getUrl());}
+                @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return !r.getUrl().toString().startsWith(origin+"/assets/");}
+              });
+              web.setWebChromeClient(new WebChromeClient(){
+                @Override public void onPermissionRequest(PermissionRequest r){runOnUiThread(()->{
+                  if(!origin.equals(r.getOrigin().toString())&&! (origin+"/").equals(r.getOrigin().toString())){r.deny();return;}
+                  if(!java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)){r.deny();return;}
+                  if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                  else {if(pending!=null)pending.deny();pending=r;requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},1);}
+                });}
+                @Override public void onPermissionRequestCanceled(PermissionRequest r){if(pending==r)pending=null;}
+              });
+              web.loadUrl(origin+"/assets/index.html");
+            }
+            @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==1&&pending!=null){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)pending.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else pending.deny();pending=null;}}
+            @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
+          }
+          EOF
+          # Bundled assets replace the browser service worker.
+          sed -i "s/if('serviceWorker'in navigator/if(false\&\&'serviceWorker'in navigator/" app/src/main/assets/app.js
+          gradle :app:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: English-Trainer-Global-5.0.0-beta1
+          path: android-beta/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
