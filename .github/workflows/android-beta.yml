@@ -71,6 +71,7 @@ jobs:
             gh api "repos/$repository/actions/artifacts/$artifact_id/zip" > "$artifact"
           fi
           node scripts/prepare-android.mjs --approved-artifact "$artifact"
+          printf 'FLUENTPATH_APPROVED_ARTIFACT=%s\n' "$(realpath "$artifact")" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -108,6 +109,27 @@ jobs:
           badging="$("$tools/aapt" dump badging "$apk")"
           grep -F "package: name='br.com.englishtrainer.beta' versionCode='$version_code' versionName='$version'" <<< "$badging"
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+      - name: Check signing continuity with the approved Beta 8 APK
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          apksigner="$sdk/build-tools/34.0.0/apksigner"
+          previous="$RUNNER_TEMP/fluentpath-beta8.apk"
+          unzip -p "$FLUENTPATH_APPROVED_ARTIFACT" app-debug.apk > "$previous"
+          fingerprints() {
+            "$apksigner" verify --print-certs "$1" |
+              sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' | sort
+          }
+          beta8="$(fingerprints "$previous")"
+          current="$(fingerprints android/app/build/outputs/apk/debug/app-debug.apk)"
+          : "${beta8:?Missing Beta 8 signer}" "${current:?Missing current signer}"
+          if [[ "$beta8" == "$current" ]]; then
+            summary='The APK signer matches Beta 8.'
+          else
+            summary='The APK signer differs from Beta 8. This debug APK cannot update that installation in place.'
+            printf '::warning title=APK signing continuity::%s\n' "$summary"
+          fi
+          printf '%s\n\nBeta 8 SHA-256: %s\n\nCurrent SHA-256: %s\n' "$summary" "$beta8" "$current" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: FluentPath-${{ steps.apk.outputs.version }}-${{ github.sha }}
