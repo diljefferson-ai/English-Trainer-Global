@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { generateRelease, mediaFiles, readRelease, root, sha256 } from '../scripts/release-assets.mjs';
+import { generateRelease, mediaFiles, readRelease, root, sha256, shellFiles, versionedFiles } from '../scripts/release-assets.mjs';
 import { prepareAndroid, readApprovedAudio } from '../scripts/prepare-android.mjs';
 
 function fixture(t) {
@@ -21,7 +21,7 @@ test('generated static release matches the source version and every shipped asse
   runInNewContext(readFileSync(join(root, 'precache-manifest.js'), 'utf8'), context);
   const actual = context.self.FLUENTPATH_RELEASE;
   assert.equal(actual.version, source.version);
-  assert.equal(Object.keys(actual.core).length, 9);
+  assert.equal(Object.keys(actual.core).length, shellFiles.length + versionedFiles.length);
   assert.deepEqual(Object.keys(actual.media), mediaFiles(root));
   for (const [path, hash] of Object.entries({ ...actual.core, ...actual.media })) {
     assert.equal(sha256(readFileSync(join(root, path.split('?')[0]))), hash, path);
@@ -30,6 +30,39 @@ test('generated static release matches the source version and every shipped asse
   assert.match(gradle, /applicationId 'br\.com\.englishtrainer\.beta'/);
   assert.match(gradle, /versionCode release\.androidVersionCode/);
   assert.match(gradle, /versionName release\.version/);
+});
+
+test('commercial metadata and the approved logo match across web and Android', () => {
+  const read = name => readFileSync(join(root, name), 'utf8');
+  const release = readRelease(root);
+  const web = read('index.html');
+  const manifest = JSON.parse(read('manifest.json'));
+  const native = read('android/app/src/main/AndroidManifest.xml');
+
+  assert.equal(manifest.name, 'FluentPath');
+  assert.equal(manifest.short_name, 'FluentPath');
+  assert.match(web, /<title>FluentPath<\/title>/);
+  assert.ok(web.includes('<link rel="canonical" href="' + release.canonicalUrl + '">'));
+  assert.ok(web.includes('<meta name="fluentpath-legacy-url" content="' + release.legacyUrl + '">'));
+  assert.match(native, /android:label="FluentPath" android:icon="@drawable\/fluentpath_logo"/);
+  assert.doesNotMatch(web + read('language.js') + read('app.js'), /English Trainer(?: Global)?/i);
+
+  function signature(svg) {
+    return [...svg.matchAll(/<path\s+([^>]+)\/>/g)].map(([, attrs]) => {
+      const attr = Object.fromEntries([...attrs.matchAll(/([\w:-]+)="([^"]*)"/g)].map(([, key, value]) => [key, value]));
+      return [attr.d ?? attr['android:pathData'], attr.fill === 'none' ? undefined : attr.fill ?? attr['android:fillColor'],
+        attr.stroke ?? attr['android:strokeColor'], attr['stroke-width'] ?? attr['android:strokeWidth']];
+    });
+  }
+
+  const svg = signature(read('fluentpath-logo.svg'));
+  assert.equal(svg.length, 4);
+  assert.deepEqual(svg, signature(read('android/app/src/main/res/drawable/fluentpath_logo.xml')));
+  for (const icon of manifest.icons) {
+    const png = readFileSync(join(root, icon.src));
+    assert.equal(png.toString('ascii', 12, 16), 'IHDR');
+    assert.equal(png.readUInt32BE(16) + 'x' + png.readUInt32BE(20), icon.sizes);
+  }
 });
 
 test('approved audio overlay preserves exact bytes, verifies the ZIP and rejects incomplete inputs', t => {
@@ -55,7 +88,7 @@ test('push and pull requests cover release inputs and build without a TTS depend
   for (const event of ['push', 'pull_request']) {
     const paths = keys.find(key => key[1] === event)?.[2];
     assert.ok(paths, event);
-    for (const pattern of ['*.html', '*.css', '*.js', '*.json', '*.png', '*.mp3',
+    for (const pattern of ['*.html', '*.css', '*.js', '*.json', '*.png', '*.svg', '*.mp3',
       'android/**', 'scripts/**', 'tests/**', '.github/workflows/android-beta.yml']) {
       assert.ok(paths.includes("'" + pattern + "'"), event + ': ' + pattern);
     }
@@ -85,7 +118,7 @@ test('version gate rejects functional changes without a version bump', t => {
   assert.throws(check, /require a new version and a higher Android versionCode/);
   const previous = readRelease(directory);
   writeFileSync(join(directory, 'release.json'), JSON.stringify({
-    version: '99.0.0', androidVersionCode: previous.androidVersionCode + 1,
+    ...previous, version: '99.0.0', androidVersionCode: previous.androidVersionCode + 1,
   }));
   git(['add', 'release.json']);
   git(['commit', '-qm', 'bump version']);

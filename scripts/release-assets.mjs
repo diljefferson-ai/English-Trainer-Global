@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const root = fileURLToPath(new URL('..', import.meta.url));
-export const shellFiles = ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+export const shellFiles = ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'fluentpath-logo.svg'];
 export const versionedFiles = ['style.css', 'course.js', 'lexicon.js', 'app.js', 'language.js'];
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 export const mediaFiles = directory => readdirSync(directory).filter(name => name.endsWith('.mp3')).sort();
@@ -16,19 +16,34 @@ export function readRelease(directory) {
       release.androidVersionCode < 1 || release.androidVersionCode > 2_100_000_000) {
     throw new Error('Invalid release.json version or Android version code');
   }
+  const canonical = new URL(release.canonicalUrl);
+  const legacy = new URL(release.legacyUrl);
+  if (canonical.href !== release.canonicalUrl || legacy.href !== release.legacyUrl ||
+      canonical.origin !== legacy.origin || canonical.pathname === legacy.pathname ||
+      [canonical, legacy].some(url => !url.pathname.endsWith('/') || url.search || url.hash ||
+        url.username || url.password ||
+        (url.protocol !== 'https:' && url.origin !== 'http://127.0.0.1:' + url.port))) {
+    throw new Error('Release addresses must use separate paths on the same secure origin');
+  }
   return release;
 }
 
 export function generateRelease(directory, { check = false } = {}) {
-  const { version } = readRelease(directory);
+  const { version, canonicalUrl, legacyUrl } = readRelease(directory);
   const read = name => readFileSync(join(directory, name));
   const html = read('index.html').toString();
   const marker = /(<meta name="fluentpath-version" content=")[^"]+(")/;
+  const canonicalLink = /(<link rel="canonical" href=")[^"]+(")/;
+  const legacyMeta = /(<meta name="fluentpath-legacy-url" content=")[^"]+(")/;
   const versionLabel = /(<div id="connection" class="tag">V)[^ <]+/;
-  if (!marker.test(html) || !versionLabel.test(html)) throw new Error('Missing version markers in index.html');
+  if (![marker, canonicalLink, legacyMeta, versionLabel].every(pattern => pattern.test(html))) {
+    throw new Error('Missing release metadata in index.html');
+  }
 
   let index = html.replace(marker, (_, start, end) => start + version + end)
-    .replace(versionLabel, (_, start) => start + version);
+    .replace(versionLabel, (_, start) => start + version)
+    .replace(canonicalLink, (_, start, end) => start + canonicalUrl + end)
+    .replace(legacyMeta, (_, start, end) => start + legacyUrl + end);
   for (const name of versionedFiles) {
     const attribute = name.endsWith('.css') ? 'href' : 'src';
     const reference = new RegExp(attribute + '="' + name.replace('.', '\\.') + '\\?v=[^"]+"');

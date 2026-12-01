@@ -25,6 +25,7 @@ export async function chromium(t, profile) {
   if (!executable) throw new Error('Install Chromium or set CHROMIUM_BIN');
 
   const flags = ['--headless', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run',
+    '--disable-background-networking', '--no-proxy-server',
     '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
     '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'];
   if (process.env.CHROMIUM_NO_SANDBOX === '1') flags.unshift('--no-sandbox');

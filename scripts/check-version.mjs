@@ -8,7 +8,7 @@ const git = args => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
 const changed = git(['diff', '--name-only', '-z', base, 'HEAD']).split('\0');
 const functional = changed.some(path =>
   /^(?:android\/|scripts\/(?:release-assets|prepare-android)\.mjs$|\.github\/workflows\/android-beta\.yml$)/.test(path) ||
-  /^[^/]+\.(?:html|css|js|mp3|png)$/.test(path) || path === 'manifest.json',
+  /^[^/]+\.(?:html|css|js|mp3|png|svg)$/.test(path) || path === 'manifest.json',
 );
 
 if (functional && git(['ls-tree', '--name-only', base, 'release.json']).trim()) {

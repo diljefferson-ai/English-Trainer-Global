@@ -9,6 +9,7 @@ on:
       - '*.js'
       - '*.json'
       - '*.png'
+      - '*.svg'
       - '*.mp3'
       - 'android/**'
       - 'scripts/**'
@@ -21,6 +22,7 @@ on:
       - '*.js'
       - '*.json'
       - '*.png'
+      - '*.svg'
       - '*.mp3'
       - 'android/**'
       - 'scripts/**'
@@ -67,6 +69,10 @@ jobs:
           if [[ ! -f "$artifact" ]]; then
             artifact="$RUNNER_TEMP/approved-fluentpath-audio.zip"
             repository="$(node -p "require('./android/approved-audio.json').repository")"
+            source_id="$(node -p "require('./android/approved-audio.json').repositoryId")"
+            if [[ "$GITHUB_REPOSITORY_ID" == "$source_id" ]]; then
+              repository="$GITHUB_REPOSITORY"
+            fi
             artifact_id="$(node -p "require('./android/approved-audio.json').artifactId")"
             gh api "repos/$repository/actions/artifacts/$artifact_id/zip" > "$artifact"
           fi
