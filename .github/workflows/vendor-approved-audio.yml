@@ -1,0 +1,64 @@
+name: Preserve approved FluentPath media
+
+on:
+  push:
+    branches:
+      - fix/infrastructure-stability
+    paths:
+      - '.github/workflows/vendor-approved-audio.yml'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  preserve:
+    if: github.repository_id == '1477260989'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preserve exact media from the approved Beta 8 artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source="$RUNNER_TEMP/fluentpath-approved-beta8.zip"
+          artifact_id="$(node -p "require('./android/approved-audio.json').artifactId")"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > "$source"
+          SOURCE_ARTIFACT="$source" node --input-type=module <<'JS'
+          import { mkdirSync, writeFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          import { readApprovedAudio } from './scripts/prepare-android.mjs';
+          import { mediaFiles, sha256 } from './scripts/release-assets.mjs';
+          import { readFileSync } from 'node:fs';
+          const lock = JSON.parse(readFileSync('android/approved-audio.json'));
+          const media = [...mediaFiles('.'), ...Array.from({length:65}, (_, i) => 'L'+String(i+1).padStart(2,'0')+'-extra.mp3')].sort();
+          const audio = readApprovedAudio(process.env.SOURCE_ARTIFACT, lock.artifactSha256, media);
+          const out = join(process.env.RUNNER_TEMP, 'fluentpath-vendored-media');
+          mkdirSync(out);
+          for (const [name, bytes] of audio) writeFileSync(join(out, name), bytes);
+          writeFileSync('android/approved-media.json', JSON.stringify({
+            sourceArtifact: lock.artifactId, sourceSha256: lock.artifactSha256,
+            files: Object.fromEntries([...audio].map(([name, bytes]) => [name, sha256(bytes)]))
+          }, null, 2) + '\n');
+          JS
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          unzip -p "$source" app-debug.apk > "$RUNNER_TEMP/fluentpath-approved-beta8.apk"
+          export FLUENTPATH_BETA8_SHA256
+          FLUENTPATH_BETA8_SHA256="$("$sdk/build-tools/34.0.0/apksigner" verify --print-certs "$RUNNER_TEMP/fluentpath-approved-beta8.apk" |
+            sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          [[ "$FLUENTPATH_BETA8_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          node --input-type=module <<'JS'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const file = 'android/approved-media.json';
+          const record = JSON.parse(readFileSync(file));
+          record.beta8SignerSha256 = process.env.FLUENTPATH_BETA8_SHA256;
+          writeFileSync(file, JSON.stringify(record, null, 2) + '\n');
+          JS
+          (cd "$RUNNER_TEMP/fluentpath-vendored-media" && zip -X -q "$GITHUB_WORKSPACE/android/approved-media.zip" ./*.mp3)
+          git add android/approved-media.json android/approved-media.zip
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Preserve the approved Beta 8 audio bytes in the repository"
+          git push origin HEAD:refs/heads/fix/infrastructure-stability
