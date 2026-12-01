@@ -26,7 +26,9 @@ jobs:
           const fs = require('fs'), vm = require('vm');
           const ctx = vm.createContext({});
           vm.runInContext(fs.readFileSync('course.js','utf8'),ctx);
+          const extra = JSON.parse(fs.readFileSync('app.js','utf8').match(/const EXTRA=(\{[^\n]+\});/)[1]);
           const rows = vm.runInContext('LESSONS.map(l => ({id:l.id,en:l.en,natural:l.natural,target:l.target}))',ctx);
+          for (const row of rows) { row.extra = extra[row.id].en; if (!row.extra) throw Error(row.id); }
           console.log(JSON.stringify(rows));
           JS
           python3 - <<'PY'
@@ -35,9 +37,9 @@ jobs:
               rows = json.loads(pathlib.Path('lesson-audio.json').read_text())
               assert len(rows) >= 65
               for row in rows:
-                  for kind in ('en','natural','target'):
+                  for kind in ('en','natural','target','extra'):
                       path = pathlib.Path(row['id']+'-'+kind+'.mp3')
-                      if not path.exists():
+                      if kind != 'extra' and not path.exists():
                           continue
                       text = row[kind]
                       if row['id']=='L01':
@@ -77,8 +79,8 @@ jobs:
               applicationId 'br.com.englishtrainer.beta'
               minSdk 23
               targetSdk 34
-              versionCode 50006
-              versionName '5.0.0-beta.6'
+              versionCode 50007
+              versionName '5.0.0-beta.7'
             }
           }
           dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
@@ -171,11 +173,19 @@ jobs:
           assert s.count(old)==1, 'MP3 speed routing changed upstream'
           s = s.replace(old,new)
           s = s.replace("voiceSource('Fonte da última reprodução: arquivo MP3.');","voiceSource('Fonte da última reprodução: arquivo MP3 · '+audio.playbackRate.toFixed(2)+'×.');")
+          old = "${speechBtn(EXTRA[l.id].en)}"
+          assert s.count(old)==1
+          s = s.replace(old, "${audioPair(l.id+'-extra')}")
+          s = s.replace("(en|natural|target)", "(en|natural|target|extra)")
+          old = "function speak(t){cancelRecognition();stopAudio();speakWithVoice(t,selectVoice(true),null)}"
+          assert s.count(old)==1
+          s = s.replace(old, "function speak(t){cancelRecognition();stopAudio();const match=[...audioText].find(([id,text])=>text===t);const extra=Object.entries(EXTRA).find(([id,row])=>row.en===t);const id=match?.[0]||(extra?extra[0]+'-extra':null);if(id){playMP3(id,state.speed);return}speakWithVoice(t,selectVoice(true),null,state.speed,'Voz indisponível para esta frase; não há MP3 correspondente.')}")
           p.write_text(s)
           PY
+          node --check app/src/main/assets/app.js
           gradle :app:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: FluentPath-5.0.0-beta6
+          name: FluentPath-5.0.0-beta7
           path: android-beta/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
