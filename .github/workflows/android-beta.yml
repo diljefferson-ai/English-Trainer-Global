@@ -64,7 +64,7 @@ jobs:
           cat > settings.gradle <<'EOF'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
-          rootProject.name = 'EnglishTrainerBeta'
+          rootProject.name = 'FluentPathBeta'
           include ':app'
           EOF
           printf 'android.useAndroidX=true\n' > gradle.properties
@@ -77,17 +77,37 @@ jobs:
               applicationId 'br.com.englishtrainer.beta'
               minSdk 23
               targetSdk 34
-              versionCode 50005
-              versionName '5.0.0-beta.5'
+              versionCode 50006
+              versionName '5.0.0-beta.6'
             }
           }
           dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
           EOF
+          mkdir -p app/src/main/res/drawable
+          cat > app/src/main/res/drawable/fluentpath_logo.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="100" android:viewportHeight="100">
+            <path android:fillColor="#10263B" android:pathData="M0,0 H100 V100 H0 Z"/>
+            <path android:fillColor="#1B3D57" android:pathData="M26,4 H74 Q96,4 96,26 V74 Q96,96 74,96 H26 Q4,96 4,74 V26 Q4,4 26,4 Z"/>
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M27,74 V26 H75 M27,49 H61"/>
+            <path android:strokeColor="#55D6BE" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M49,74 L77,46 M61,46 H77 V62"/>
+          </vector>
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          p = Path('app/src/main/assets/index.html')
+          svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="42" height="42"><rect width="100" height="100" rx="22" fill="#1b3d57"/><path d="M27 74 V26 H75 M27 49 H61" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M49 74 L77 46 M61 46 H77 V62" stroke="#55d6be" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
+          p.write_text(p.read_text().replace('English Trainer Global','FluentPath').replace('<div class="mark" aria-hidden="true">E</div>','<div class="mark" aria-hidden="true">'+svg+'</div>'))
+          p = Path('app/src/main/assets/manifest.json')
+          m = json.loads(p.read_text())
+          m['name'] = m['short_name'] = 'FluentPath'
+          p.write_text(json.dumps(m,ensure_ascii=False))
+          PY
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET"/>
             <uses-permission android:name="android.permission.RECORD_AUDIO"/>
-            <application android:label="English Trainer Beta" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false">
+            <application android:label="FluentPath" android:icon="@drawable/fluentpath_logo" android:roundIcon="@drawable/fluentpath_logo" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false">
               <activity android:name=".MainActivity" android:exported="true">
                 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
               </activity>
@@ -156,6 +176,6 @@ jobs:
           gradle :app:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: English-Trainer-Global-5.0.0-beta5
+          name: FluentPath-5.0.0-beta6
           path: android-beta/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
