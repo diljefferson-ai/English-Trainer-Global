@@ -1,0 +1,66 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application' version '8.7.3'
+}
+
+def releaseMetadata = new JsonSlurper().parse(rootProject.file('../release.json'))
+def keyPath = System.getenv('FLUENTPATH_KEYSTORE_PATH')
+def keySettings = [keyPath, System.getenv('FLUENTPATH_STORE_PASSWORD'),
+    System.getenv('FLUENTPATH_KEY_ALIAS'), System.getenv('FLUENTPATH_KEY_PASSWORD')]
+def signingReady = keySettings.every { it } && new File(keyPath).isFile()
+
+android {
+    namespace 'br.com.englishtrainer.beta'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'br.com.englishtrainer.beta'
+        minSdk 23
+        targetSdk 34
+        versionCode releaseMetadata.androidVersionCode as int
+        versionName releaseMetadata.version
+    }
+
+    signingConfigs {
+        if (signingReady) {
+            release {
+                storeFile file(keyPath)
+                storePassword keySettings[1]
+                keyAlias keySettings[2]
+                keyPassword keySettings[3]
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (signingReady) signingConfig signingConfigs.release
+        }
+    }
+
+    sourceSets {
+        main.assets.srcDirs = [rootProject.file('generated-assets')]
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
+
+tasks.named('preBuild') {
+    doFirst {
+        def metadata = rootProject.file('generated-assets/release.json')
+        if (!metadata.isFile() || new JsonSlurper().parse(metadata) != releaseMetadata) {
+            throw new GradleException('Run node scripts/prepare-android.mjs to stage the approved media.')
+        }
+    }
+}
+
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
+    doFirst {
+        if (!signingReady) {
+            throw new GradleException('A release APK requires the configured FluentPath signing key.')
+        }
+    }
+}

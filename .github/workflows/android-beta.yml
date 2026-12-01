@@ -1,16 +1,74 @@
-name: Android beta APK
+name: FluentPath Android APK
+
 on:
   workflow_dispatch:
   push:
     paths:
+      - '*.html'
+      - '*.css'
+      - '*.js'
+      - '*.json'
+      - '*.png'
+      - '*.svg'
+      - '*.mp3'
+      - 'android/**'
+      - 'scripts/**'
+      - 'tests/**'
       - '.github/workflows/android-beta.yml'
+  pull_request:
+    paths:
+      - '*.html'
+      - '*.css'
+      - '*.js'
+      - '*.json'
+      - '*.png'
+      - '*.svg'
+      - '*.mp3'
+      - 'android/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/android-beta.yml'
+
 permissions:
   contents: read
+
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check release metadata and run regressions
+        env:
+          CHROMIUM_NO_SANDBOX: '1'
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          base="$PR_BASE"
+          if [[ -z "$base" ]]; then
+            if [[ "$GITHUB_REF" == refs/heads/main && "$PUSH_BEFORE" =~ ^[a-f0-9]{40}$ && ! "$PUSH_BEFORE" =~ ^0+$ ]]; then
+              base="$PUSH_BEFORE"
+            else
+              base="$(git merge-base HEAD origin/main)"
+            fi
+          fi
+          node scripts/check-version.mjs "$base"
+          test_log="$RUNNER_TEMP/fluentpath-tests.log"
+          if ! node --test --test-reporter=spec tests/*.test.mjs 2>&1 | tee "$test_log"; then
+            detail="$(sed -n '/^✖ failing tests:/,$p' "$test_log" | sed -n '1,15p')"
+            detail="${detail//'%'/'%25'}"
+            detail="${detail//$'\n'/'%0A'}"
+            detail="${detail//$'\r'/'%0D'}"
+            printf '::error title=FluentPath regression tests::%s\n' "${detail:-See the test step log.}"
+            exit 1
+          fi
+      - name: Prepare Android assets with approved audio
+        run: node scripts/prepare-android.mjs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -18,177 +76,57 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Regenerate lesson audio with neural English voice
-        shell: bash
+      - name: Build and verify APK
+        id: apk
+        working-directory: android
         run: |
-          python3 -m pip install edge-tts==7.2.3
-          node - <<'JS' > lesson-audio.json
-          const fs = require('fs'), vm = require('vm');
-          const ctx = vm.createContext({});
-          vm.runInContext(fs.readFileSync('course.js','utf8'),ctx);
-          const extra = JSON.parse(fs.readFileSync('app.js','utf8').match(/const EXTRA=(\{[^\n]+\});/)[1]);
-          const rows = vm.runInContext('LESSONS.map(l => ({id:l.id,en:l.en,natural:l.natural,target:l.target}))',ctx);
-          for (const row of rows) { row.extra = extra[row.id].en; if (!row.extra) throw Error(row.id); }
-          console.log(JSON.stringify(rows));
-          JS
-          python3 - <<'PY'
-          import asyncio, json, pathlib, edge_tts
-          async def main():
-              rows = json.loads(pathlib.Path('lesson-audio.json').read_text())
-              assert len(rows) >= 65
-              for row in rows:
-                  for kind in ('en','natural','target','extra'):
-                      path = pathlib.Path(row['id']+'-'+kind+'.mp3')
-                      if kind != 'extra' and not path.exists():
-                          continue
-                      text = row[kind]
-                      if row['id']=='L01':
-                          text = text.replace('S-A-M','S, A, M')
-                      tmp = path.with_suffix('.tmp.mp3')
-                      for attempt in range(3):
-                          try:
-                              await edge_tts.Communicate(text, 'en-US-JennyNeural', rate='-5%').save(str(tmp))
-                              assert tmp.stat().st_size > 1000
-                              tmp.replace(path)
-                              break
-                          except Exception:
-                              if attempt == 2:
-                                  raise
-                              await asyncio.sleep(3*(attempt+1))
-          asyncio.run(main())
-          PY
-      - name: Prepare Android project
-        shell: bash
-        run: |
-          mkdir -p android-beta/app/src/main/java/br/com/englishtrainer/beta android-beta/app/src/main/assets
-          cp index.html style.css app.js course.js lexicon.js language.js manifest.json icon-*.png *.mp3 android-beta/app/src/main/assets/
-          cd android-beta
-          cat > settings.gradle <<'EOF'
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
-          rootProject.name = 'FluentPathBeta'
-          include ':app'
-          EOF
-          printf 'android.useAndroidX=true\n' > gradle.properties
-          cat > app/build.gradle <<'EOF'
-          plugins { id 'com.android.application' version '8.7.3' }
-          android {
-            namespace 'br.com.englishtrainer.beta'
-            compileSdk 35
-            defaultConfig {
-              applicationId 'br.com.englishtrainer.beta'
-              minSdk 23
-              targetSdk 34
-              versionCode 50008
-              versionName '5.0.0-beta.8'
-            }
-          }
-          dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
-          EOF
-          mkdir -p app/src/main/res/drawable
-          cat > app/src/main/res/drawable/fluentpath_logo.xml <<'EOF'
-          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="100" android:viewportHeight="100">
-            <path android:fillColor="#10263B" android:pathData="M0,0 H100 V100 H0 Z"/>
-            <path android:fillColor="#1B3D57" android:pathData="M26,4 H74 Q96,4 96,26 V74 Q96,96 74,96 H26 Q4,96 4,74 V26 Q4,4 26,4 Z"/>
-            <path android:strokeColor="#FFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M27,74 V26 H75 M27,49 H61"/>
-            <path android:strokeColor="#55D6BE" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M49,74 L77,46 M61,46 H77 V62"/>
-          </vector>
-          EOF
-          python3 - <<'PY'
-          from pathlib import Path
-          import json
-          p = Path('app/src/main/assets/index.html')
-          svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="42" height="42"><rect width="100" height="100" rx="22" fill="#1b3d57"/><path d="M27 74 V26 H75 M27 49 H61" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M49 74 L77 46 M61 46 H77 V62" stroke="#55d6be" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>'
-          p.write_text(p.read_text().replace('English Trainer Global','FluentPath').replace('<div class="mark" aria-hidden="true">E</div>','<div class="mark" aria-hidden="true">'+svg+'</div>'))
-          p = Path('app/src/main/assets/manifest.json')
-          m = json.loads(p.read_text())
-          m['name'] = m['short_name'] = 'FluentPath'
-          p.write_text(json.dumps(m,ensure_ascii=False))
-          PY
-          cat > app/src/main/AndroidManifest.xml <<'EOF'
-          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <uses-permission android:name="android.permission.INTERNET"/>
-            <uses-permission android:name="android.permission.RECORD_AUDIO"/>
-            <application android:label="FluentPath" android:icon="@drawable/fluentpath_logo" android:roundIcon="@drawable/fluentpath_logo" android:allowBackup="false" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false">
-              <activity android:name=".MainActivity" android:exported="true">
-                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
-              </activity>
-            </application>
-          </manifest>
-          EOF
-          cat > app/src/main/java/br/com/englishtrainer/beta/MainActivity.java <<'EOF'
-          package br.com.englishtrainer.beta;
-          import android.app.Activity;
-          import android.os.Bundle;
-          import android.webkit.*;
-          import android.net.Uri;
-          import android.content.pm.PackageManager;
-          import androidx.webkit.WebViewAssetLoader;
-          public class MainActivity extends Activity {
-            WebView web;
-            PermissionRequest pending;
-            final String origin="https://appassets.androidplatform.net";
-            @Override public void onCreate(Bundle b){
-              super.onCreate(b);
-              web=new WebView(this);
-              setContentView(web);
-              WebSettings s=web.getSettings();
-              s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
-              s.setAllowFileAccess(false); s.setAllowContentAccess(false);
-              WebViewAssetLoader loader=new WebViewAssetLoader.Builder().addPathHandler("/assets/",new WebViewAssetLoader.AssetsPathHandler(this)).build();
-              web.setWebViewClient(new WebViewClient(){
-                @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){return loader.shouldInterceptRequest(r.getUrl());}
-                @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return !r.getUrl().toString().startsWith(origin+"/assets/");}
-              });
-              web.setWebChromeClient(new WebChromeClient(){
-                @Override public void onPermissionRequest(PermissionRequest r){runOnUiThread(()->{
-                  if(!origin.equals(r.getOrigin().toString())&&! (origin+"/").equals(r.getOrigin().toString())){r.deny();return;}
-                  if(!java.util.Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)){r.deny();return;}
-                  if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
-                  else {if(pending!=null)pending.deny();pending=r;requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},1);}
-                });}
-                @Override public void onPermissionRequestCanceled(PermissionRequest r){if(pending==r)pending=null;}
-              });
-              web.loadUrl(origin+"/assets/index.html");
-            }
-            @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==1&&pending!=null){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)pending.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else pending.deny();pending=null;}}
-            @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
-          }
-          EOF
-          # Bundled assets replace the browser service worker.
-          sed -i "s/if('serviceWorker'in navigator/if(false\&\&'serviceWorker'in navigator/" app/src/main/assets/app.js
-          # Prefer bundled MP3 in automatic mode; explicit device voice remains available.
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('app/src/main/assets/app.js')
-          s = p.read_text()
-          old = "if(t&&voicePreference!=='mp3'&&(v||preferBrowserAudio()))"
-          new = "if(t&&voicePreference!=='mp3'&&voicePreference!=='auto'&&(v||preferBrowserAudio()))"
-          assert s.count(old)==1, 'Audio routing changed upstream'
-          s = s.replace(old,new)
-          s = s.replace('Automático — priorizar vozes naturais','Automático — priorizar MP3 incorporado')
-          s = s.replace("voicePreference==='mp3'?'Usando os arquivos MP3 existentes.'","(voicePreference==='mp3'||voicePreference==='auto')?'Usando os arquivos MP3 incorporados.'")
-          old = "audio.preservesPitch=true;audio.playbackRate=rate;audio.load();"
-          new = "audio.preservesPitch=true;audio.defaultPlaybackRate=rate;audio.load();audio.playbackRate=rate;audio.onloadedmetadata=()=>{if(gen===audioGeneration){audio.defaultPlaybackRate=rate;audio.playbackRate=rate;}};"
-          assert s.count(old)==1, 'MP3 speed routing changed upstream'
-          s = s.replace(old,new)
-          s = s.replace("voiceSource('Fonte da última reprodução: arquivo MP3.');","voiceSource('Fonte da última reprodução: arquivo MP3 · '+audio.playbackRate.toFixed(2)+'×.');")
-          old = "${speechBtn(EXTRA[l.id].en)}"
-          assert s.count(old)==1
-          s = s.replace(old, "${audioPair(l.id+'-extra')}")
-          s = s.replace("(en|natural|target)", "(en|natural|target|extra)")
-          old = "function speak(t){cancelRecognition();stopAudio();speakWithVoice(t,selectVoice(true),null)}"
-          assert s.count(old)==1
-          s = s.replace(old, "function speak(t){cancelRecognition();stopAudio();const match=[...audioText].find(([id,text])=>text===t);const extra=Object.entries(EXTRA).find(([id,row])=>row.en===t);const id=match?.[0]||(extra?extra[0]+'-extra':null);if(id){playMP3(id,state.speed);return}speakWithVoice(t,selectVoice(true),null,state.speed,'Voz indisponível para esta frase; não há MP3 correspondente.')}")
-          assert 'function resultFeedback(' in s and '${resultFeedback(a,l)}' in s and 'Correção contextual v8' in s, 'Contextual feedback missing from APK assets'
-          p.write_text(s)
-          PY
-          node --check app/src/main/assets/app.js
-          sed -i 's/V5.0.0 · Curso geral/FluentPath · Beta 8/g' app/src/main/assets/index.html
-          node --check app/src/main/assets/app.js
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          : "${sdk:?Android SDK location is missing}"
+          tools="$sdk/build-tools/34.0.0"
+          if [[ ! -f "$sdk/platforms/android-35/android.jar" || ! -x "$tools/apksigner" ]]; then
+            manager="$(command -v sdkmanager || true)"
+            if [[ -z "$manager" && -d "$sdk/cmdline-tools" ]]; then
+              manager="$(find "$sdk/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)"
+            fi
+            : "${manager:?Android SDK packages are missing and sdkmanager was not found}"
+            "$manager" "platforms;android-35" "build-tools;34.0.0"
+          fi
           gradle :app:assembleDebug --no-daemon --stacktrace
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          for file in generated-assets/*; do
+            if ! unzip -p "$apk" "assets/${file##*/}" | cmp -s - "$file"; then
+              printf 'APK resource mismatch: %s\n' "$file" >&2
+              exit 1
+            fi
+          done
+          "$tools/apksigner" verify --verbose "$apk"
+          version="$(node -p "require('../release.json').version")"
+          version_code="$(node -p "require('../release.json').androidVersionCode")"
+          badging="$("$tools/aapt" dump badging "$apk")"
+          grep -F "package: name='br.com.englishtrainer.beta' versionCode='$version_code' versionName='$version'" <<< "$badging"
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+      - name: Check signing continuity with the approved Beta 8 APK
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          apksigner="$sdk/build-tools/34.0.0/apksigner"
+          fingerprints() {
+            "$apksigner" verify --print-certs "$1" |
+              sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p' | sort
+          }
+          beta8="$(node -p "require('./android/approved-media.json').beta8SignerSha256")"
+          current="$(fingerprints android/app/build/outputs/apk/debug/app-debug.apk)"
+          : "${beta8:?Missing Beta 8 signer}" "${current:?Missing current signer}"
+          if [[ "$beta8" == "$current" ]]; then
+            summary='The APK signer matches Beta 8.'
+          else
+            summary='The APK signer differs from Beta 8. This debug APK cannot update that installation in place.'
+            printf '::warning title=APK signing continuity::%s\n' "$summary"
+          fi
+          printf '%s\n\nBeta 8 SHA-256: %s\n\nCurrent SHA-256: %s\n' "$summary" "$beta8" "$current" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: FluentPath-5.0.0-beta8
-          path: android-beta/app/build/outputs/apk/debug/app-debug.apk
+          name: FluentPath-${{ steps.apk.outputs.version }}-${{ github.sha }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

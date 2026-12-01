@@ -1,97 +1,185 @@
-const CACHE='english-trainer-global-v5-20261201-beta8';
-const ASSETS=["./", "index.html", "style.css", "app.js", "course.js", "manifest.json", "icon-192.png", "icon-512.png", "Alphabet.mp3", "Days.mp3", "L01-en.mp3", "L01-target.mp3", "L02-en.mp3", "L02-target.mp3", "L03-en.mp3", "L03-natural.mp3", "L03-target.mp3", "L04-en.mp3", "L04-target.mp3", "L05-en.mp3", "L05-target.mp3", "L06-en.mp3", "L06-target.mp3", "L07-en.mp3", "L07-natural.mp3", "L07-target.mp3", "L08-en.mp3", "L08-target.mp3", "L09-en.mp3", "L09-target.mp3", "L10-en.mp3", "L10-target.mp3", "L11-en.mp3", "L11-target.mp3", "L12-en.mp3", "L12-target.mp3", "L13-en.mp3", "L13-target.mp3", "L14-en.mp3", "L14-target.mp3", "L15-en.mp3", "L15-target.mp3", "L16-en.mp3", "L16-target.mp3", "L17-en.mp3", "L17-target.mp3", "L18-en.mp3", "L18-natural.mp3", "L18-target.mp3", "L19-en.mp3", "L19-target.mp3", "L20-en.mp3", "L20-target.mp3", "L21-en.mp3", "L21-target.mp3", "L22-en.mp3", "L22-target.mp3", "L23-en.mp3", "L23-natural.mp3", "L23-target.mp3", "L24-en.mp3", "L24-target.mp3", "L25-en.mp3", "L25-target.mp3", "L26-en.mp3", "L26-target.mp3", "L27-en.mp3", "L27-natural.mp3", "L27-target.mp3", "L28-en.mp3", "L28-target.mp3", "L29-en.mp3", "L29-target.mp3", "L30-en.mp3", "L30-natural.mp3", "L30-target.mp3", "L31-en.mp3", "L31-target.mp3", "L32-en.mp3", "L32-target.mp3", "L33-en.mp3", "L33-target.mp3", "L34-en.mp3", "L34-natural.mp3", "L34-target.mp3", "L35-en.mp3", "L35-natural.mp3", "L35-target.mp3", "L36-en.mp3", "L36-natural.mp3", "L36-target.mp3", "L37-en.mp3", "L37-natural.mp3", "L37-target.mp3", "L38-en.mp3", "L38-natural.mp3", "L38-target.mp3", "L39-en.mp3", "L39-natural.mp3", "L39-target.mp3", "L40-en.mp3", "L40-target.mp3", "L41-en.mp3", "L41-target.mp3", "L42-en.mp3", "L42-target.mp3", "L43-en.mp3", "L43-target.mp3", "L44-en.mp3", "L44-target.mp3", "L45-en.mp3", "L45-natural.mp3", "L45-target.mp3", "L46-en.mp3", "L46-natural.mp3", "L46-target.mp3", "L47-en.mp3", "L47-target.mp3", "L48-en.mp3", "L48-natural.mp3", "L48-target.mp3", "L49-en.mp3", "L49-target.mp3", "L50-en.mp3", "L50-target.mp3", "L51-en.mp3", "L51-target.mp3", "L52-en.mp3", "L52-target.mp3", "L53-en.mp3", "L53-target.mp3", "L54-en.mp3", "L54-target.mp3", "L55-en.mp3", "L55-target.mp3", "L56-en.mp3", "L56-target.mp3", "L57-en.mp3", "L57-target.mp3", "L58-en.mp3", "L58-target.mp3", "L59-en.mp3", "L59-target.mp3", "L60-en.mp3", "L60-target.mp3", "L61-en.mp3", "L61-natural.mp3", "L61-target.mp3", "L62-en.mp3", "L62-target.mp3", "L63-en.mp3", "L63-target.mp3", "L64-en.mp3", "L64-natural.mp3", "L64-target.mp3", "L65-en.mp3", "L65-natural.mp3", "L65-target.mp3", "M1-listen.mp3", "M1.mp3", "M2-listen.mp3", "M2.mp3", "M3-listen.mp3", "M3.mp3", "M4-listen.mp3", "M4.mp3", "M5-listen.mp3", "M5.mp3", "M6-listen.mp3", "M6.mp3", "M7-listen.mp3", "M7.mp3", "Months.mp3", "Numbers.mp3", "Pairs.mp3", "Sounds.mp3", "Tens.mp3"];
-const VERSION='5.0.0-beta.8';
-const SCOPE=self.registration.scope, absolute=a=>new URL(a,SCOPE).href;
-const SCRIPTS=['app.js','course.js','lexicon.js','language.js','style.css'];
-const CORE=['index.html','manifest.json','icon-192.png','icon-512.png',...SCRIPTS.map(p=>p+'?v='+VERSION)];
-const MEDIA=ASSETS.slice(8);
-const mediaURLs=new Set(MEDIA.map(absolute));
-const cacheFamily=k=>k.startsWith('english-trainer-global-');
-let mediaJob=null;
-async function copyOrDownloadMedia(c,previous=[]){
-  if(mediaJob)return mediaJob;
-  mediaJob=(async()=>{
-    for(let i=0;i<MEDIA.length;i+=8){
-      await Promise.allSettled(MEDIA.slice(i,i+8).map(async a=>{
-        const url=absolute(a);
-        if(await c.match(url))return;
-        for(const p of previous){const found=await p.match(url);if(found?.status===200){await c.put(url,found);return}}
-        const response=await fetch(new Request(url,{cache:'reload'}));
-        if(response.status===200&&!response.headers.get('Content-Type')?.includes('text/html'))await c.put(url,response);
-      }));
-    }
-  })();
-  try{await mediaJob}finally{mediaJob=null}
+importScripts('./precache-manifest.js');
+
+const { version: VERSION, build, core, media } = self.FLUENTPATH_RELEASE;
+const SCOPE = self.registration.scope;
+const absolute = path => new URL(path, SCOPE).href;
+const CACHE_PREFIX = 'fluentpath:' + SCOPE + ':';
+const CACHE = CACHE_PREFIX + VERSION + ':' + build;
+const CATALOG = absolute('__fluentpath_cache_catalog__');
+const SCRIPT_PATHS = new Set(Object.keys(core).filter(path => path.includes('?')).map(path => path.split('?')[0]));
+let repairJob;
+
+async function verified(response, expected) {
+  if (!response || response.status !== 200 || !expected) return null;
+  const fingerprint = await crypto.subtle.digest('SHA-256', await response.clone().arrayBuffer());
+  const hash = Array.from(new Uint8Array(fingerprint), byte => byte.toString(16).padStart(2, '0')).join('');
+  return hash === expected ? response : null;
 }
-self.addEventListener('install',e=>e.waitUntil((async()=>{
-  const c=await caches.open(CACHE);
-  const assets=await Promise.all(CORE.map(async a=>{
-    const req=new Request(absolute(a),{cache:'reload'}),r=await fetch(req);
-    if(!r.ok)throw Error('Essential asset unavailable: '+a);
-    if(a==='index.html'){const html=await r.clone().text();if(!SCRIPTS.every(p=>html.includes(p+'?v='+VERSION)))throw Error('Release not ready')}
-    if(a.startsWith('app.js?')&&!(await r.clone().text()).includes('V'+VERSION+' ·'))throw Error('Application version mismatch');
-    if(SCRIPTS.some(p=>a.startsWith(p+'?'))&&r.headers.get('Content-Type')?.includes('text/html'))throw Error('Invalid script or stylesheet');
-    return [req,r]
-  }));
-  for(const [req,r] of assets)await c.put(req,r);
-  const old=(await caches.keys()).filter(k=>cacheFamily(k)&&k!==CACHE);
-  const previous=await Promise.all(old.map(k=>caches.open(k)));
-  await copyOrDownloadMedia(c,previous);
+
+async function storeVerified(cache, url, expected, installationCaches = null) {
+  const current = await verified(await cache.match(url), expected);
+  if (current) return current;
+
+  for (const candidate of installationCaches || []) {
+    const existing = await verified(await candidate.match(url), expected);
+    if (existing) {
+      await cache.put(url, existing.clone());
+      return existing;
+    }
+  }
+
+  return downloadVerified(cache, url, expected, Boolean(installationCaches));
+}
+
+async function downloadVerified(cache, url, expected, required = false) {
+  const downloaded = await verified(await fetch(url, { cache: 'reload' }), expected);
+  if (!downloaded) throw new Error('Integrity check failed: ' + url);
+  await cache.put(url, downloaded.clone()).catch(error => { if (required) throw error; });
+  return downloaded;
+}
+
+async function batch(entries, each) {
+  for (let offset = 0; offset < entries.length; offset += 8) {
+    // Finish in-flight writes before deleting a partially staged release.
+    const outcomes = await Promise.allSettled(entries.slice(offset, offset + 8).map(each));
+    const failed = outcomes.find(result => result.status === 'rejected');
+    if (failed) throw failed.reason;
+  }
+}
+
+self.addEventListener('install', event => event.waitUntil((async () => {
+  try {
+    const cache = await caches.open(CACHE);
+    const names = (await caches.keys()).filter(name => name !== CACHE &&
+      (name.startsWith(CACHE_PREFIX) || name.startsWith('english-trainer-global-')));
+    const candidates = await Promise.all(names.reverse().map(name => caches.open(name)));
+    await batch(Object.entries({ ...core, ...media }), ([path, hash]) =>
+      storeVerified(cache, absolute(path), hash, candidates));
+    await cache.put(CATALOG, new Response(JSON.stringify({ core }), {
+      headers: { 'Content-Type': 'application/json' },
+    }));
+  } catch (error) {
+    await caches.delete(CACHE);
+    throw error;
+  }
   await self.skipWaiting();
 })()));
-self.addEventListener('activate',e=>e.waitUntil((async()=>{
-  const previous=(await caches.keys()).filter(k=>cacheFamily(k)&&k!==CACHE);
-  // Retain the immediately preceding release so open tabs can finish without mixing scripts.
-  await Promise.all(previous.slice(0,-1).map(k=>caches.delete(k)));
+
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  const older = (await caches.keys()).filter(name => name.startsWith(CACHE_PREFIX) && name !== CACHE);
+  await Promise.all(older.slice(0, -1).map(name => caches.delete(name)));
   await self.clients.claim();
 })()));
-async function cacheStatus(c){
-  const found=new Set((await c.keys()).map(r=>r.url));
-  return {version:VERSION,core:CORE.filter(a=>found.has(absolute(a))).length,coreTotal:CORE.length,media:MEDIA.filter(a=>found.has(absolute(a))).length,mediaTotal:MEDIA.length}
+
+async function cacheStatus(cache) {
+  async function count(entries) {
+    let present = 0;
+    await batch(Object.entries(entries), async ([path, hash]) => {
+      if (await verified(await cache.match(absolute(path)), hash)) present++;
+    });
+    return present;
+  }
+
+  return {
+    version: VERSION,
+    core: await count(core),
+    coreTotal: Object.keys(core).length,
+    media: await count(media),
+    mediaTotal: Object.keys(media).length,
+  };
 }
-self.addEventListener('message',e=>{
-  if(!['OFFLINE_STATUS','REPAIR_OFFLINE'].includes(e.data?.type)||!e.ports?.[0])return;
-  e.waitUntil((async()=>{const c=await caches.open(CACHE);if(e.data.type==='REPAIR_OFFLINE')await copyOrDownloadMedia(c);e.ports[0].postMessage(await cacheStatus(c))})());
+
+function repair(cache) {
+  if (!repairJob) {
+    repairJob = (async () => {
+      for (const [path, hash] of Object.entries({ ...core, ...media })) {
+        await storeVerified(cache, absolute(path), hash).catch(() => {});
+      }
+    })().finally(() => { repairJob = null; });
+  }
+  return repairJob;
+}
+
+self.addEventListener('message', event => {
+  const type = event.data?.type;
+  if (!['OFFLINE_STATUS', 'REPAIR_OFFLINE'].includes(type) || !event.ports?.[0]) return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    if (type === 'REPAIR_OFFLINE') await repair(cache);
+    event.ports[0].postMessage(await cacheStatus(cache));
+  })());
 });
-function inScope(url){return url.origin===self.location.origin&&url.href.startsWith(SCOPE)}
-async function rangeResponse(r,range){
- if(!range)return r;
- const m=/^bytes=(\d*)-(\d*)$/.exec(range);
- if(!m||(!m[1]&&!m[2]))return null;
- const b=await r.arrayBuffer(),size=b.byteLength;
- let start,end;
- if(!m[1]){const suffix=Number(m[2]);start=Math.max(0,size-suffix);end=size-1}
- else{start=Number(m[1]);end=m[2]?Math.min(Number(m[2]),size-1):size-1}
- if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||start>=size||end<start)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}});
- return new Response(b.slice(start,end+1),{status:206,headers:{'Content-Type':'audio/mpeg','Content-Length':String(end-start+1),'Content-Range':'bytes '+start+'-'+end+'/'+size,'Accept-Ranges':'bytes'}})
+
+async function olderScript(path) {
+  const names = (await caches.keys()).filter(name => name.startsWith(CACHE_PREFIX) && name !== CACHE);
+  for (const name of names.reverse()) {
+    const cache = await caches.open(name);
+    const metadata = await cache.match(CATALOG);
+    if (!metadata) continue;
+    const catalog = await metadata.json();
+    const found = await verified(await cache.match(absolute(path)), catalog.core[path]);
+    if (found) return found;
+  }
+  return new Response('Reabra o aplicativo para atualizar.', {
+    status: 409, headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+  });
 }
-async function cachedReleaseAsset(c,key){
- const current=await c.match(key);if(current)return current;
- for(const name of (await caches.keys()).filter(k=>cacheFamily(k)&&k!==CACHE).reverse()){const prior=await (await caches.open(name)).match(key);if(prior)return prior}
- return null
+
+async function rangeResponse(response, range) {
+  if (!range) return response;
+  const bytes = await response.arrayBuffer();
+  const size = bytes.byteLength;
+  const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+  const invalid = () => new Response(null, {
+    status: 416, headers: { 'Content-Range': 'bytes */' + size },
+  });
+  if (!match || (!match[1] && !match[2])) return invalid();
+  const first = match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2]));
+  const last = match[1] && match[2] ? Math.min(Number(match[2]), size - 1) : size - 1;
+  if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first >= size || last < first) return invalid();
+  return new Response(bytes.slice(first, last + 1), {
+    status: 206,
+    headers: {
+      'Content-Type': 'audio/mpeg', 'Content-Length': String(last - first + 1),
+      'Content-Range': 'bytes ' + first + '-' + last + '/' + size, 'Accept-Ranges': 'bytes',
+    },
+  });
 }
-self.addEventListener('fetch',e=>{
- const req=e.request,url=new URL(req.url);if(req.method!=='GET'||!inScope(url))return;
- const relative=url.pathname.slice(new URL(SCOPE).pathname.length);
- e.respondWith((async()=>{
-   const c=await caches.open(CACHE);
-   // Always serve the coherent installed shell. The browser's worker update check installs the next release.
-   if(req.mode==='navigate'&&(relative===''||relative==='index.html'))return (await c.match(absolute('index.html')))||fetch(req);
-   if(SCRIPTS.includes(relative)){
-     const key=url.search?url.href:absolute(relative+'?v='+VERSION);
-     const saved=await cachedReleaseAsset(c,key);if(saved)return saved;
-     // An older request without a matching version must not be silently replaced by new code.
-     if(url.searchParams.has('v')&&url.searchParams.get('v')!==VERSION)return new Response('Reabra o aplicativo para atualizar.',{status:409,headers:{'Content-Type':'text/plain;charset=utf-8'}});
-     return fetch(req,{cache:'no-cache'})
-   }
-   if(mediaURLs.has(absolute(relative))){
-     const key=absolute(relative),range=req.headers.get('range');let r=await c.match(key);
-     if(url.searchParams.has('retry')){try{const fresh=await fetch(new Request(key,{cache:'reload'}));if(fresh.status===200&&!fresh.headers.get('Content-Type')?.includes('text/html')){try{await c.put(key,fresh.clone())}catch{}r=fresh}}catch{}}
-     if(!r){try{const full=await fetch(new Request(key,{cache:'no-cache'}));if(full.status===200&&!full.headers.get('Content-Type')?.includes('text/html')){try{await c.put(key,full.clone())}catch{}r=full}else return full}catch(err){return new Response('Audio unavailable offline',{status:503})}}
-     if(range){const part=await rangeResponse(r.clone(),range);if(part)return part;return fetch(req)}
-     return r
-   }
-   const found=await c.match(req);if(found)return found;
-   return fetch(req)
- })())
+
+self.addEventListener('fetch', event => {
+  const { request } = event;
+  if (request.method !== 'GET' || !request.url.startsWith(SCOPE)) return;
+  const url = new URL(request.url);
+  let path = url.pathname.slice(new URL(SCOPE).pathname.length);
+  if (request.mode === 'navigate' && !path) path = 'index.html';
+
+  if (SCRIPT_PATHS.has(path)) {
+    const requestedVersion = url.searchParams.get('v');
+    if (requestedVersion && requestedVersion !== VERSION) {
+      event.respondWith(olderScript(path + '?v=' + requestedVersion));
+      return;
+    }
+    path += '?v=' + VERSION;
+  }
+
+  const isMedia = Object.hasOwn(media, path);
+  if (!isMedia && !Object.hasOwn(core, path)) return;
+
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hash = isMedia ? media[path] : core[path];
+    const key = absolute(path);
+    try {
+      let response;
+      if (isMedia && url.searchParams.has('retry')) {
+        response = await downloadVerified(cache, key, hash).catch(() => null);
+      }
+      response ||= await storeVerified(cache, key, hash);
+      return isMedia ? rangeResponse(response, request.headers.get('range')) : response;
+    } catch {
+      return new Response('Recurso indisponível para esta versão.', {
+        status: 503, headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      });
+    }
+  })());
 });

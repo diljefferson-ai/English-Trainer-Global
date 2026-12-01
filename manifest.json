@@ -1,13 +1,13 @@
 {
-  "name": "English Trainer Global",
-  "short_name": "English Global",
+  "name": "FluentPath",
+  "short_name": "FluentPath",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f5f7fa",
   "theme_color": "#10263b",
-  "description": "Curso geral com prática ativa e revisão espaçada.",
+  "description": "FluentPath, curso de inglês com prática ativa e revisão espaçada.",
   "icons": [
     {
       "src": "icon-192.png",
