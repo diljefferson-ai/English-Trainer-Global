@@ -1,42 +1,37 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, renameSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { generateRelease, mediaFiles, readRelease, root, sha256, shellFiles, versionedFiles } from './release-assets.mjs';
 
 const zipOptions = { maxBuffer: 32 * 1024 * 1024 };
-const extraAudio = Array.from({ length: 65 }, (_, i) => 'L' + String(i + 1).padStart(2, '0') + '-extra.mp3');
 
-export function readApprovedAudio(artifact, digest, names) {
-  if (sha256(readFileSync(artifact)) !== digest) throw new Error('Approved Android artifact SHA-256 mismatch');
-  const temp = mkdtempSync(join(tmpdir(), 'fluentpath-audio-'));
-  try {
-    const apk = join(temp, 'app-debug.apk');
-    writeFileSync(apk, execFileSync('unzip', ['-p', artifact, 'app-debug.apk'], zipOptions));
-    const entries = execFileSync('unzip', ['-Z1', apk], zipOptions).toString().trim().split('\n');
-    return new Map(names.map(name => {
-      const path = 'assets/' + name;
-      if (entries.filter(entry => entry === path).length !== 1) {
-        throw new Error('Expected exactly one approved MP3: ' + path);
-      }
-      const bytes = execFileSync('unzip', ['-p', apk, path], zipOptions);
-      if (!bytes.length) throw new Error('Empty approved MP3: ' + path);
-      return [name, bytes];
-    }));
-  } finally {
-    rmSync(temp, { recursive: true, force: true });
+export function readApprovedMedia(archive, catalog) {
+  const names = execFileSync('unzip', ['-Z1', archive], zipOptions).toString().trim().split('\n').sort();
+  const expected = Object.keys(catalog).sort();
+  const isMp3 = /^(?:L\d{2}-(?:en|natural|target|extra)|M[1-7](?:-listen)?|Alphabet|Days|Months|Numbers|Pairs|Sounds|Tens)\.mp3$/;
+  if (!expected.length || expected.some(name => !isMp3.test(name)) || names.join('\n') !== expected.join('\n')) {
+    throw new Error('Approved audio archive differs from its catalog inventory');
   }
+
+  return new Map(names.map(name => {
+    const bytes = execFileSync('unzip', ['-p', archive, name], zipOptions);
+    if (!bytes.length || sha256(bytes) !== catalog[name]) throw new Error('Approved MP3 SHA-256 mismatch: ' + name);
+    return [name, bytes];
+  }));
 }
 
-export function prepareAndroid(directory, { artifact, diagnostic = false }) {
-  if (Boolean(artifact) === diagnostic) throw new Error('Use --approved-artifact ZIP or --diagnostic-audio');
+export function prepareAndroid(directory) {
   generateRelease(directory, { check: true });
   const release = readRelease(directory);
   const android = join(directory, 'android');
-  const media = mediaFiles(directory);
-  const lock = JSON.parse(readFileSync(join(android, 'approved-audio.json'), 'utf8'));
-  const approved = artifact && readApprovedAudio(artifact, lock.artifactSha256, [...new Set([...media, ...extraAudio])]);
+  const lock = JSON.parse(readFileSync(join(android, 'approved-media.json'), 'utf8'));
+  const extras = Array.from({ length: 65 }, (_, i) => 'L' + String(i + 1).padStart(2, '0') + '-extra.mp3');
+  const expected = [...mediaFiles(directory), ...extras].sort();
+  if (Object.keys(lock.files).sort().join('\n') !== expected.join('\n')) {
+    throw new Error('Approved Android catalog does not cover all course audio');
+  }
+  const audio = readApprovedMedia(join(android, 'approved-media.zip'), lock.files);
   const staging = mkdtempSync(join(android, '.assets-'));
   try {
     for (const file of [...shellFiles, ...versionedFiles]) {
@@ -45,12 +40,10 @@ export function prepareAndroid(directory, { artifact, diagnostic = false }) {
     const index = join(staging, 'index.html');
     const html = readFileSync(index, 'utf8').replace(
       '<meta name="fluentpath-platform" content="web">',
-      '<meta name="fluentpath-platform" content="android-' + (approved ? 'approved' : 'diagnostic') + '">',
+      '<meta name="fluentpath-platform" content="android-approved">',
     );
     writeFileSync(index, html);
-    for (const [file, bytes] of approved || media.map(file => [file, readFileSync(join(directory, file))])) {
-      writeFileSync(join(staging, file), bytes);
-    }
+    for (const [file, bytes] of audio) writeFileSync(join(staging, file), bytes);
     writeFileSync(join(staging, 'release.json'), JSON.stringify(release) + '\n');
     const target = join(android, 'generated-assets');
     rmSync(target, { recursive: true, force: true });
@@ -58,13 +51,10 @@ export function prepareAndroid(directory, { artifact, diagnostic = false }) {
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }
-  console.log(release.version + ': Android assets prepared (' + (approved ? 'approved artifact' : 'diagnostic audio') + ')');
+  console.log(release.version + ': Android assets prepared with ' + audio.size + ' approved MP3s');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [option, artifact, ...rest] = process.argv.slice(2);
-  if (rest.length || !(option === '--approved-artifact' && artifact || option === '--diagnostic-audio' && !artifact)) {
-    throw new Error('Usage: node scripts/prepare-android.mjs --approved-artifact ZIP | --diagnostic-audio');
-  }
-  prepareAndroid(root, { artifact, diagnostic: option === '--diagnostic-audio' });
+  if (process.argv.length > 2) throw new Error('Usage: node scripts/prepare-android.mjs');
+  prepareAndroid(root);
 }

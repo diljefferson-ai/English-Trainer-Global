@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { generateRelease, mediaFiles, readRelease, root, sha256, shellFiles, versionedFiles } from '../scripts/release-assets.mjs';
-import { prepareAndroid, readApprovedAudio } from '../scripts/prepare-android.mjs';
+import { readApprovedMedia } from '../scripts/prepare-android.mjs';
 
 function fixture(t) {
   const directory = mkdtempSync(join(tmpdir(), 'fluentpath-release-test-'));
@@ -28,8 +28,8 @@ test('generated static release matches the source version and every shipped asse
   }
   const gradle = readFileSync(join(root, 'android/app/build.gradle'), 'utf8');
   assert.match(gradle, /applicationId 'br\.com\.englishtrainer\.beta'/);
-  assert.match(gradle, /versionCode release\.androidVersionCode/);
-  assert.match(gradle, /versionName release\.version/);
+  assert.match(gradle, /versionCode releaseMetadata\.androidVersionCode/);
+  assert.match(gradle, /versionName releaseMetadata\.version/);
 });
 
 test('commercial metadata and the approved logo match across web and Android', () => {
@@ -65,21 +65,58 @@ test('commercial metadata and the approved logo match across web and Android', (
   }
 });
 
-test('approved audio overlay preserves exact bytes, verifies the ZIP and rejects incomplete inputs', t => {
+test('versioned approved audio is complete and rejects missing or modified bytes', t => {
+  const record = JSON.parse(readFileSync(join(root, 'android/approved-media.json'), 'utf8'));
+  assert.match(record.beta8SignerSha256, /^[0-9a-f]{64}$/);
+  const assets = readApprovedMedia(join(root, 'android/approved-media.zip'), record.files);
+  assert.equal(assets.size, 234);
+  assert.equal([...assets.keys()].filter(name => name.endsWith('-extra.mp3')).length, 65);
+  assert.ok(mediaFiles(root).every(name => assets.has(name)));
+
   const directory = fixture(t);
-  const archive = join(directory, 'artifact.zip');
-  const apk = join(directory, 'app-debug.apk');
-  const mp3 = readFileSync(join(root, 'L01-en.mp3'));
-  const pack = join(directory, 'pack');
-  mkdirSync(join(pack, 'assets'), { recursive: true });
-  writeFileSync(join(pack, 'assets/L01-en.mp3'), mp3);
-  execFileSync('zip', ['-q', apk, 'assets/L01-en.mp3'], { cwd: pack });
-  execFileSync('zip', ['-q', archive, 'app-debug.apk'], { cwd: directory });
-  const hash = sha256(readFileSync(archive));
-  assert.deepEqual(readApprovedAudio(archive, hash, ['L01-en.mp3']).get('L01-en.mp3'), mp3);
-  assert.throws(() => readApprovedAudio(archive, hash, ['L01-extra.mp3']), /Expected exactly one approved MP3/);
-  assert.throws(() => readApprovedAudio(archive, '0'.repeat(64), ['L01-en.mp3']), /SHA-256 mismatch/);
-  assert.throws(() => prepareAndroid(root, {}), /Use --approved-artifact ZIP or --diagnostic-audio/);
+  const archive = join(directory, 'sample.zip');
+  const mp3 = assets.get('L01-en.mp3');
+  writeFileSync(join(directory, 'L01-en.mp3'), mp3);
+  execFileSync('zip', ['-q', archive, 'L01-en.mp3'], { cwd: directory });
+  assert.deepEqual(readApprovedMedia(archive, { 'L01-en.mp3': sha256(mp3) }).get('L01-en.mp3'), mp3);
+  assert.throws(() => readApprovedMedia(archive, { 'L01-extra.mp3': sha256(mp3) }), /catalog inventory/);
+  assert.throws(() => readApprovedMedia(archive, { 'L01-en.mp3': '0'.repeat(64) }), /SHA-256 mismatch/);
+});
+
+test('signed builds pin the signer and reject an unexpected certificate', t => {
+  const directory = fixture(t);
+  const actual = 'a'.repeat(64);
+  const verifier = join(directory, 'apksigner');
+  writeFileSync(verifier, '#!/bin/sh\n[ "$1 $2" = "verify --print-certs" ] || exit 1\nprintf "Signer #1 certificate SHA-256 digest: %s\\n" "' + actual + '"\n', { mode: 0o700 });
+  const check = expected => execFileSync('bash', ['scripts/verify-apk-signer.sh', 'review.apk', expected], {
+    cwd: root, env: { ...process.env, APKSIGNER: verifier }, stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  assert.match(check(actual.toUpperCase()).toString(), /signer verified/);
+  assert.throws(() => check('b'.repeat(64)), /differs from the pinned signer/);
+  assert.throws(() => check('not-a-digest'), /Invalid pinned signer SHA-256/);
+  const signed = readFileSync(join(root, '.github/workflows/android-release.yml'), 'utf8');
+  assert.match(signed, /workflow_dispatch:/);
+  assert.match(signed, /if: github.ref == 'refs\/heads\/main'/);
+  assert.match(signed, /environment: android-signing/);
+  assert.match(signed, /secrets\.FLUENTPATH_KEYSTORE_BASE64/);
+  assert.match(signed, /:app:assembleRelease/);
+  assert.match(signed, /verify-apk-signer/);
+});
+
+test('Android backup stays within the existing app origin and uses the system picker', () => {
+  const source = 'android/app/src/main/java/br/com/englishtrainer/beta/';
+  const activity = readFileSync(join(root, source, 'MainActivity.java'), 'utf8');
+  const documents = readFileSync(join(root, source, 'BackupDocuments.java'), 'utf8');
+  const js = readFileSync(join(root, 'app.js'), 'utf8');
+  assert.match(activity, /https:\/\/appassets\.androidplatform\.net/);
+  assert.match(activity, /origin\+"\/assets\/index\.html"/);
+  assert.match(documents, /WebViewCompat\.addWebMessageListener/);
+  assert.match(documents, /!mainFrame/);
+  assert.match(documents, /Intent\.ACTION_OPEN_DOCUMENT/);
+  assert.match(documents, /Intent\.ACTION_CREATE_DOCUMENT/);
+  assert.doesNotMatch(documents, /addJavascriptInterface/);
+  assert.match(js, /KEY='etGlobalV3'/);
+  assert.match(js, /VOICE_KEY='etGlobalV3Voice'/);
 });
 
 test('push and pull requests cover release inputs and build without a TTS dependency', () => {
@@ -93,9 +130,9 @@ test('push and pull requests cover release inputs and build without a TTS depend
       assert.ok(paths.includes("'" + pattern + "'"), event + ': ' + pattern);
     }
   }
-  assert.match(workflow, /--approved-artifact/);
+  assert.match(workflow, /node scripts\/prepare-android\.mjs/);
   assert.match(workflow, /:app:assembleDebug/);
-  assert.doesNotMatch(workflow, /edge-tts|--diagnostic-audio/);
+  assert.doesNotMatch(workflow, /edge-tts|gh api|FLUENTPATH_KEYSTORE/);
 });
 
 test('version gate rejects functional changes without a version bump', t => {

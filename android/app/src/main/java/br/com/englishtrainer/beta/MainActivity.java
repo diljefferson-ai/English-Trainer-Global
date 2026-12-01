@@ -1,5 +1,6 @@
 package br.com.englishtrainer.beta;
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.webkit.*;
 import android.net.Uri;
@@ -8,6 +9,7 @@ import androidx.webkit.WebViewAssetLoader;
 public class MainActivity extends Activity {
   WebView web;
   PermissionRequest pending;
+  BackupDocuments backups;
   final String origin="https://appassets.androidplatform.net";
   @Override public void onCreate(Bundle b){
     super.onCreate(b);
@@ -30,8 +32,17 @@ public class MainActivity extends Activity {
       });}
       @Override public void onPermissionRequestCanceled(PermissionRequest r){if(pending==r)pending=null;}
     });
+    backups=new BackupDocuments(this,web,origin);
     web.loadUrl(origin+"/assets/index.html");
   }
   @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==1&&pending!=null){if(g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)pending.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});else pending.deny();pending=null;}}
+  @Override protected void onActivityResult(int request,int result,Intent data){
+    super.onActivityResult(request,result,data);
+    if(backups!=null)backups.onResult(request,result,data);
+  }
+  @Override protected void onDestroy(){
+    if(backups!=null)backups.close();
+    super.onDestroy();
+  }
   @Override public void onBackPressed(){if(web.canGoBack())web.goBack();else super.onBackPressed();}
 }

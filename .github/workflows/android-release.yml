@@ -1,0 +1,73 @@
+name: Sign FluentPath Android release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  signed-apk:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: android-signing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - name: Prepare checked release
+        env:
+          CHROMIUM_NO_SANDBOX: '1'
+        run: |
+          set -euo pipefail
+          node --test tests/*.test.mjs
+          node scripts/prepare-android.mjs
+      - name: Build and verify the persistently signed APK
+        id: apk
+        env:
+          FLUENTPATH_KEYSTORE_BASE64: ${{ secrets.FLUENTPATH_KEYSTORE_BASE64 }}
+          FLUENTPATH_STORE_PASSWORD: ${{ secrets.FLUENTPATH_STORE_PASSWORD }}
+          FLUENTPATH_KEY_ALIAS: ${{ secrets.FLUENTPATH_KEY_ALIAS }}
+          FLUENTPATH_KEY_PASSWORD: ${{ secrets.FLUENTPATH_KEY_PASSWORD }}
+          FLUENTPATH_SIGNER_SHA256: ${{ vars.FLUENTPATH_SIGNER_SHA256 }}
+        run: |
+          set -euo pipefail
+          : "${FLUENTPATH_KEYSTORE_BASE64:?Missing signing secret}"
+          : "${FLUENTPATH_STORE_PASSWORD:?Missing signing secret}"
+          : "${FLUENTPATH_KEY_ALIAS:?Missing signing secret}"
+          : "${FLUENTPATH_KEY_PASSWORD:?Missing signing secret}"
+          : "${FLUENTPATH_SIGNER_SHA256:?Missing pinned signer}"
+          umask 077
+          FLUENTPATH_KEYSTORE_PATH="$(mktemp "$RUNNER_TEMP/fluentpath-signing.XXXXXXXX")"
+          export FLUENTPATH_KEYSTORE_PATH
+          trap 'rm -f -- "$FLUENTPATH_KEYSTORE_PATH"' EXIT
+          printf '%s' "$FLUENTPATH_KEYSTORE_BASE64" | base64 --decode > "$FLUENTPATH_KEYSTORE_PATH"
+          unset FLUENTPATH_KEYSTORE_BASE64
+          gradle -p android :app:assembleRelease --no-daemon --no-configuration-cache
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          bash scripts/verify-apk-signer.sh "$apk" "$FLUENTPATH_SIGNER_SHA256"
+          for file in android/generated-assets/*; do
+            unzip -p "$apk" "assets/${file##*/}" | cmp -s - "$file"
+          done
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          badging="$("$sdk/build-tools/34.0.0/aapt" dump badging "$apk")"
+          version="$(node -p "require('./release.json').version")"
+          code="$(node -p "require('./release.json').androidVersionCode")"
+          grep -F "package: name='br.com.englishtrainer.beta' versionCode='$code' versionName='$version'" <<< "$badging"
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FluentPath-signed-${{ steps.apk.outputs.version }}-${{ github.sha }}
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error

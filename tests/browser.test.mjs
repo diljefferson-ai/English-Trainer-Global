@@ -78,15 +78,36 @@ async function verifyIdentityAndBackups(page) {
     assert(!/English Trainer(?: Global)?/i.test(document.body.innerText), 'Stale brand is visible');
 
     const files = [];
+    const native = ANDROID_APP;
+    let request;
+    const bridge = {
+      postMessage(value) { assert(!request, 'Duplicate picker request'); request=JSON.parse(value); }
+    };
+    const reply = (status, raw) => {
+      assert(request && bridge.onmessage, 'Missing native request');
+      request=null;
+      bridge.onmessage({data:JSON.stringify({status,raw})});
+    };
+    const click = action => document.querySelector('[data-action='+action+']').click();
+    const exportFile = action => {
+      click(action);
+      if(native){
+        assert(request?.action==='export', 'Native export');
+        assert(JSON.parse(request.raw).version===3, 'Unchanged backup schema');
+        files.push(request.filename);
+        reply('exported');
+      }
+    };
+    if(native)window.FluentPathBackup=bridge;
     const original = HTMLAnchorElement.prototype.click;
     HTMLAnchorElement.prototype.click = function () { files.push(this.download) };
     try {
       localStorage.setItem(RECOVERY_KEY, JSON.stringify(fresh()));
       go('notes');
-      document.querySelector('[data-action=export]').click();
-      document.querySelector('[data-action=export-previous]').click();
+      exportFile('export');
+      exportFile('export-previous');
       storageProblem='corrupt';notes();
-      document.querySelector('[data-action=export-raw]').click();
+      exportFile('export-raw');
       storageProblem='';
     } finally {
       HTMLAnchorElement.prototype.click = original;
@@ -98,12 +119,24 @@ async function verifyIdentityAndBackups(page) {
     const originalConfirm = window.confirm;
     window.confirm = () => true;
     try {
-      importBackup(oldBackup);
+      if(native){
+        const prior=localStorage.getItem(KEY);
+        click('import'); assert(request?.action==='import','Native import request');
+        click('import'); reply('cancelled');
+        assert(localStorage.getItem(KEY)===prior,'Cancellation overwrote progress');
+        click('import');reply('tooLarge');
+        assert(localStorage.getItem(KEY)===prior,'Oversized input overwrote progress');
+        click('import');reply('ready','malformed');
+        assert(localStorage.getItem(KEY)===prior,'Invalid backup overwrote progress');
+        click('import');reply('ready',await oldBackup.text());
+        assert(localStorage.getItem(RECOVERY_KEY)===prior,'Missing rollback checkpoint');
+      }else importBackup(oldBackup);
       for (let attempt = 0; attempt < 50 && state.drafts.L01 !== saved.drafts.L01; attempt++) {
         await new Promise(resolve => setTimeout(resolve, 20));
       }
     } finally {
       window.confirm = originalConfirm;
+      if(native)delete window.FluentPathBackup;
     }
     return {files, imported: state.drafts.L01 === saved.drafts.L01, photos};
   })()`);
@@ -210,10 +243,10 @@ test('PWA migrates Beta 8 progress, verifies media and retains offline learning;
   const apkFixture = join(temp, 'apk-fixture');
   mkdirSync(join(apkFixture, 'android'), { recursive: true });
   for (const name of [...shellFiles, ...versionedFiles, ...mediaFiles(root), 'sw.js', 'release.json',
-    'precache-manifest.js', 'android/approved-audio.json']) {
+    'precache-manifest.js', 'android/approved-media.json', 'android/approved-media.zip']) {
     cpSync(join(root, name), join(apkFixture, name));
   }
-  prepareAndroid(apkFixture, { diagnostic: true });
+  prepareAndroid(apkFixture);
 
   const browser = await chromium(t, join(temp, 'chrome'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
@@ -335,7 +368,7 @@ test('PWA migrates Beta 8 progress, verifies media and retains offline learning;
   const androidBase = await server(t, { apk: join(apkFixture, 'android/generated-assets') });
   const android = await browser.tab(androidBase + '/apk/');
   assert.equal(await android.evaluate('RELEASE_LABEL'), 'V' + release.version);
-  assert.equal(await android.evaluate('PLATFORM'), 'android-diagnostic');
+  assert.equal(await android.evaluate('PLATFORM'), 'android-approved');
   assert.equal(await android.evaluate("document.querySelector('#address-migration').hidden"), true);
   assert.equal(await android.evaluate("navigator.serviceWorker.getRegistration().then(Boolean)"), false);
   assert.equal(await audioRate(android, 0.75), 0.75);
@@ -343,6 +376,7 @@ test('PWA migrates Beta 8 progress, verifies media and retains offline learning;
   await verifyIdentityAndBackups(android);
   assert.deepEqual(await finishCurriculum(android), { lessons: 65, levels: 7 });
   assert.deepEqual(android.errors, []);
+  t.diagnostic('Native backup protocol simulated in Chromium: import/export, cancellation, invalid/oversized input, and rollback checkpoint');
   t.diagnostic('Same-origin handoff tested with the destination absent, incompatible, redirecting and ready; the new route works offline');
   t.diagnostic('Beta 8 → ' + release.version + ': localStorage unchanged; ' + status.core + ' essential assets and ' +
     status.media + ' MP3 verified; same-URL changed MP3 SHA-256 ' + sha256(changed));
