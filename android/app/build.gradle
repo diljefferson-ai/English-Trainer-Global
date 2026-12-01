@@ -1,0 +1,37 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application' version '8.7.3'
+}
+
+def release = new JsonSlurper().parse(rootProject.file('../release.json'))
+
+android {
+    namespace 'br.com.englishtrainer.beta'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'br.com.englishtrainer.beta'
+        minSdk 23
+        targetSdk 34
+        versionCode release.androidVersionCode as int
+        versionName release.version
+    }
+
+    sourceSets {
+        main.assets.srcDirs = [rootProject.file('generated-assets')]
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
+
+tasks.named('preBuild') {
+    doFirst {
+        def metadata = rootProject.file('generated-assets/release.json')
+        if (!metadata.isFile() || new JsonSlurper().parse(metadata) != release) {
+            throw new GradleException('Run node scripts/prepare-android.mjs with the approved audio artifact.')
+        }
+    }
+}
