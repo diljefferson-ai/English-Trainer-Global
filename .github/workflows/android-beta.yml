@@ -79,8 +79,8 @@ jobs:
               applicationId 'br.com.englishtrainer.beta'
               minSdk 23
               targetSdk 34
-              versionCode 50007
-              versionName '5.0.0-beta.7'
+              versionCode 50008
+              versionName '5.0.0-beta.8'
             }
           }
           dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
@@ -180,12 +180,15 @@ jobs:
           old = "function speak(t){cancelRecognition();stopAudio();speakWithVoice(t,selectVoice(true),null)}"
           assert s.count(old)==1
           s = s.replace(old, "function speak(t){cancelRecognition();stopAudio();const match=[...audioText].find(([id,text])=>text===t);const extra=Object.entries(EXTRA).find(([id,row])=>row.en===t);const id=match?.[0]||(extra?extra[0]+'-extra':null);if(id){playMP3(id,state.speed);return}speakWithVoice(t,selectVoice(true),null,state.speed,'Voz indisponível para esta frase; não há MP3 correspondente.')}")
+          assert 'function resultFeedback(' in s and '${resultFeedback(a,l)}' in s and 'Correção contextual v8' in s, 'Contextual feedback missing from APK assets'
           p.write_text(s)
           PY
+          node --check app/src/main/assets/app.js
+          sed -i 's/V5.0.0 · Curso geral/FluentPath · Beta 8/g' app/src/main/assets/index.html
           node --check app/src/main/assets/app.js
           gradle :app:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: FluentPath-5.0.0-beta7
+          name: FluentPath-5.0.0-beta8
           path: android-beta/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
