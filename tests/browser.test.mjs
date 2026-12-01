@@ -59,7 +59,7 @@ async function audioRate(page, rate) {
   await page.evaluate(`go('study');voicePreference='mp3';
     document.querySelector('[data-action=audio][data-id="L01-en"][data-rate="${rate}"]').click()`);
   return until(() => page.evaluate('audio.currentTime > .04 && !audio.paused ? audio.playbackRate : false'),
-    'MP3 playback did not start');
+    'MP3 playback did not start at requested rate ' + rate, 25_000);
 }
 
 async function verifyIdentityAndBackups(page) {

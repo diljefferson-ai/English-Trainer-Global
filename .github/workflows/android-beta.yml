@@ -59,7 +59,7 @@ jobs:
           fi
           node scripts/check-version.mjs "$base"
           test_log="$RUNNER_TEMP/fluentpath-tests.log"
-          if ! node --test tests/*.test.mjs 2>&1 | tee "$test_log"; then
+          if ! node --test --test-reporter=spec tests/*.test.mjs 2>&1 | tee "$test_log"; then
             detail="$(sed -n '/^✖ failing tests:/,$p' "$test_log" | sed -n '1,15p')"
             detail="${detail//'%'/'%25'}"
             detail="${detail//$'\n'/'%0A'}"
