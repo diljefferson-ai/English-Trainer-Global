@@ -94,7 +94,12 @@ export async function chromium(t, profile) {
 
     return {
       evaluate, send, errors,
-      reload: async () => { await send('Page.reload'); await ready(); },
+      reload: async () => {
+        const started = await evaluate('performance.timeOrigin');
+        await send('Page.reload');
+        await until(() => evaluate('performance.timeOrigin !== ' + started), 'Document did not reload');
+        await ready();
+      },
       offline: offline => send('Network.emulateNetworkConditions', {
         offline, latency: 0, downloadThroughput: offline ? 0 : -1, uploadThroughput: offline ? 0 : -1,
       }),

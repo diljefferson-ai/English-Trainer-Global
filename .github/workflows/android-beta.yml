@@ -59,7 +59,15 @@ jobs:
             fi
           fi
           node scripts/check-version.mjs "$base"
-          node --test tests/*.test.mjs
+          test_log="$RUNNER_TEMP/fluentpath-tests.log"
+          if ! node --test tests/*.test.mjs 2>&1 | tee "$test_log"; then
+            detail="$(sed -n '/^✖ failing tests:/,$p' "$test_log" | sed -n '1,15p')"
+            detail="${detail//'%'/'%25'}"
+            detail="${detail//$'\n'/'%0A'}"
+            detail="${detail//$'\r'/'%0D'}"
+            printf '::error title=FluentPath regression tests::%s\n' "${detail:-See the test step log.}"
+            exit 1
+          fi
       - name: Prepare Android assets with approved audio
         env:
           GH_TOKEN: ${{ github.token }}

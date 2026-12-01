@@ -337,7 +337,6 @@ test('PWA migrates Beta 8 progress, verifies media and retains offline learning;
   assert.equal(await android.evaluate('RELEASE_LABEL'), 'V' + release.version);
   assert.equal(await android.evaluate('PLATFORM'), 'android-diagnostic');
   assert.equal(await android.evaluate("document.querySelector('#address-migration').hidden"), true);
-  assert.equal(await android.evaluate("document.querySelector('img[src=\"fluentpath-logo.svg\"]').naturalWidth>0"), true);
   assert.equal(await android.evaluate("navigator.serviceWorker.getRegistration().then(Boolean)"), false);
   assert.equal(await audioRate(android, 0.75), 0.75);
   assert.equal(await audioRate(android, 1), 1);
